@@ -107,7 +107,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
               <Text style={[styles.day, { color: colors.accent }]}>{new Date(event.startsAt).getDate()}</Text>
               <Text style={[styles.month, { color: colors.text }]}>{MONTHS[new Date(event.startsAt).getMonth()]}</Text>
             </View>
-            <Text style={[styles.countdown, { color: colors.accent }]}>{countdown}</Text>
+            <Text style={[styles.countdown, { color: countdown === 'прошло' ? colors.textMuted : colors.accent }]}>{countdown}</Text>
           </View>
           <Text style={[styles.title, { color: colors.text }]}>{event.title}</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>
@@ -139,9 +139,12 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: spacing.xs },
   tag: { fontFamily: monoFont, fontSize: fontSize.caption },
   text: { fontSize: 16, lineHeight: 25 },
-  actions: { flexDirection: 'row', gap: 10 },
+  // На узком экране кнопки встают друг под друга, а не ломают подпись на две строки.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: spacing.sm },
   button: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 160,
     minHeight: minTouch,
     borderRadius: radius.pill,
     borderWidth: 1,
