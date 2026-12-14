@@ -1,4 +1,5 @@
-import { createContext, useContext, useMemo, useState } from 'react';
+import * as SystemUI from 'expo-system-ui';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { palette } from './colors';
@@ -17,6 +18,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   // TODO(Бека): восстанавливать и сохранять выбор темы через src/storage.
   const [mode, setMode] = useState<ThemeMode>('dark');
   const theme = useMemo<Theme>(() => ({ mode, colors: palette[mode], setMode }), [mode]);
+
+  // Фон корневого окна виден под системной навигацией Android: красим его в цвет темы.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(theme.colors.background);
+  }, [theme.colors.background]);
 
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }

@@ -6,6 +6,7 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F1216",
     "ios": {
       "supportsTablet": true
     },
@@ -30,7 +31,8 @@
           "cameraPermission": "Commit использует камеру, чтобы сфотографировать бейдж или слайд.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }
