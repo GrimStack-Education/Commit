@@ -50,6 +50,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const article = params.kind === 'article' ? sampleArticles.find((item) => item.id === params.id) : undefined;
   const event = params.kind === 'event' ? sampleEvents.find((item) => item.id === params.id) : undefined;
 
+  const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
   const content = { paddingBottom: spacing.xl + insets.bottom };
 
   if (!article && !event) {
@@ -106,7 +107,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
               <Text style={[styles.day, { color: colors.accent }]}>{new Date(event.startsAt).getDate()}</Text>
               <Text style={[styles.month, { color: colors.text }]}>{MONTHS[new Date(event.startsAt).getMonth()]}</Text>
             </View>
-            <Text style={[styles.countdown, { color: colors.accent }]}>{formatCountdown(event.startsAt, new Date())}</Text>
+            <Text style={[styles.countdown, { color: countdown === 'прошло' ? colors.textMuted : colors.accent }]}>{countdown}</Text>
           </View>
           <Text style={[styles.title, { color: colors.text }]}>{event.title}</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>
@@ -114,7 +115,10 @@ export function DetailScreen({ route }: DetailScreenProps) {
           </Text>
           <Text style={[styles.text, { color: colors.text }]}>{event.description}</Text>
           <View style={styles.actions}>
-            <ActionButton label={going ? 'Иду ✓' : 'Пойду'} filled={!going} selected={going} onPress={() => setGoing((value) => !value)} />
+            {/* Как в билете ленты: на прошедшее событие «Пойду» не предлагаем. */}
+            {countdown === 'прошло' ? null : (
+              <ActionButton label={going ? 'Иду ✓' : 'Пойду'} filled={!going} selected={going} onPress={() => setGoing((value) => !value)} />
+            )}
             {/* TODO(Бека): форма паспорта B3. */}
             <ActionButton label="В паспорт" onPress={() => undefined} />
           </View>
@@ -135,9 +139,12 @@ const styles = StyleSheet.create({
   tags: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: spacing.xs },
   tag: { fontFamily: monoFont, fontSize: fontSize.caption },
   text: { fontSize: 16, lineHeight: 25 },
-  actions: { flexDirection: 'row', gap: 10 },
+  // На узком экране кнопки встают друг под друга, а не ломают подпись на две строки.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: spacing.sm },
   button: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 160,
     minHeight: minTouch,
     borderRadius: radius.pill,
     borderWidth: 1,

@@ -26,6 +26,16 @@ test('событие показывает заголовок и кнопки', a
   expect(screen.getByText('В паспорт')).toBeTruthy();
 });
 
+test('у прошедшего события нет кнопки «Пойду», остаётся «В паспорт»', async () => {
+  const past = sampleEvents.find((event) => event.id === 'e4');
+  if (!past) throw new Error('в примерах нет прошедшего события e4');
+  await renderDetail({ kind: 'event', id: past.id });
+
+  expect(screen.getByText('прошло')).toBeTruthy();
+  expect(screen.queryByText('Пойду')).toBeNull();
+  expect(screen.getByText('В паспорт')).toBeTruthy();
+});
+
 test('статья показывает заголовок и «Открыть оригинал»', async () => {
   await renderDetail({ kind: 'article', id: sampleArticles[0].id });
 

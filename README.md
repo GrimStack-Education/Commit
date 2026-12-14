@@ -55,11 +55,16 @@ flowchart LR
 
 <h2 align="center">Запуск</h2>
 
-Нужны Node.js (версия в `.nvmrc`) и приложение Expo Go на телефоне. Команды выполняются в корне проекта.
+Нужны Node.js (версия в `.nvmrc`), pnpm и приложение Expo Go на телефоне. Команды выполняются в корне проекта.
+
+```bash
+# включить pnpm нужной версии (один раз на компьютер)
+corepack enable
+```
 
 ```bash
 # установить зависимости и включить git-хуки
-npm install
+pnpm install
 ```
 
 ```bash
@@ -69,17 +74,17 @@ cp .env.example .env
 
 ```bash
 # запустить dev-сервер и отсканировать QR-код в Expo Go
-npm start
+pnpm start
 ```
 
 ```bash
 # проверить типы
-npm run typecheck
+pnpm typecheck
 ```
 
 ```bash
 # запустить тесты
-npm test
+pnpm test
 ```
 
 Запуск успешен, когда на телефоне открываются три вкладки: «Лента», «Закладки», «Профиль».

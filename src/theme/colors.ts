@@ -16,7 +16,6 @@ export interface ThemeColors {
   shadow: string;
 }
 
-// TODO(Стас): уточнить палитру при вёрстке экранов.
 export const palette: Record<ThemeMode, ThemeColors> = {
   dark: {
     background: '#0F1216',

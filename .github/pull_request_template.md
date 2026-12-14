@@ -17,7 +17,7 @@
 | | | | открыт |
 
 ## Проверки
-- [ ] `npm run typecheck`
-- [ ] `npm test`
+- [ ] `pnpm typecheck`
+- [ ] `pnpm test`
 - [ ] запустил в Expo Go
 - [ ] скриншоты (если менялись экраны)

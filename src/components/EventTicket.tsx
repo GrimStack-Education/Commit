@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 3,
   },
-  past: { opacity: 0.7 },
+  past: { opacity: 0.85 },
   date: { width: DATE_WIDTH, alignItems: 'center', justifyContent: 'center', gap: 2 },
   day: { fontSize: fontSize.display, lineHeight: fontSize.display, fontWeight: '800' },
   month: { fontSize: fontSize.caption, fontWeight: '700', textTransform: 'uppercase' },

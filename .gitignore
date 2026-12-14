@@ -49,3 +49,7 @@ yarn-error.*
 coverage/
 *.apk
 *.aab
+
+# проект на pnpm: lock-файлы других менеджеров не коммитим
+package-lock.json
+yarn.lock
