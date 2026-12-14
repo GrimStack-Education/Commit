@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert, Linking } from 'react-native';
 import type { ComponentProps } from 'react';
 
 import { DetailScreen } from '../../src/screens/DetailScreen';
@@ -47,4 +48,34 @@ test('неизвестный id — «Материал не найден»', asy
   await renderDetail({ kind: 'event', id: 'нет-такого' });
 
   expect(screen.getByText('Материал не найден')).toBeTruthy();
+});
+
+test('у события со ссылкой есть «Страница события», она открывает адрес', async () => {
+  const withUrl = sampleEvents.find((event) => event.url !== null);
+  if (!withUrl?.url) throw new Error('в примерах нет события со ссылкой');
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await renderDetail({ kind: 'event', id: withUrl.id });
+
+  await fireEvent.press(screen.getByText('Страница события'));
+  expect(openURL).toHaveBeenCalledWith(withUrl.url);
+  openURL.mockRestore();
+});
+
+test('у события без ссылки нет «Страница события»', async () => {
+  const withoutUrl = sampleEvents.find((event) => event.url === null);
+  if (!withoutUrl) throw new Error('в примерах нет события без ссылки');
+  await renderDetail({ kind: 'event', id: withoutUrl.id });
+
+  expect(screen.queryByText('Страница события')).toBeNull();
+});
+
+test('если ссылку не открыть, показываем сообщение, а не падаем', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no browser'));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  await renderDetail({ kind: 'article', id: sampleArticles[0].id });
+
+  await fireEvent.press(screen.getByText('Открыть оригинал'));
+  expect(alert).toHaveBeenCalledWith('Не удалось открыть ссылку', expect.any(String));
+  openURL.mockRestore();
+  alert.mockRestore();
 });

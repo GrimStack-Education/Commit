@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../components/EmptyState';
@@ -11,6 +11,13 @@ import { formatCountdown } from '../utils/countdown';
 import { sampleArticles, sampleEvents } from './feedSampleData';
 
 type DetailScreenProps = NativeStackScreenProps<RootStackParamList, 'Detail'>;
+
+// Ссылку открывает браузер телефона; если его нет или адрес битый, объясняем, а не падаем.
+function openLink(url: string) {
+  Linking.openURL(url).catch(() => {
+    Alert.alert('Не удалось открыть ссылку', 'Проверьте, что на телефоне есть браузер, и попробуйте ещё раз.');
+  });
+}
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
@@ -51,6 +58,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const event = params.kind === 'event' ? sampleEvents.find((item) => item.id === params.id) : undefined;
 
   const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
+  const eventUrl = event?.url ?? null;
   const content = { paddingBottom: spacing.xl + insets.bottom };
 
   if (!article && !event) {
@@ -90,7 +98,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
             </View>
             <Text style={[styles.text, { color: colors.text }]}>{article.description}</Text>
             <View style={styles.actions}>
-              <ActionButton label="Открыть оригинал" filled onPress={() => void Linking.openURL(article.url)} />
+              <ActionButton label="Открыть оригинал" filled onPress={() => openLink(article.url)} />
               <ActionButton
                 label={bookmarked ? 'В закладках' : 'В закладки'}
                 selected={bookmarked}
@@ -119,6 +127,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
             {countdown === 'прошло' ? null : (
               <ActionButton label={going ? 'Иду ✓' : 'Пойду'} filled={!going} selected={going} onPress={() => setGoing((value) => !value)} />
             )}
+            {eventUrl ? <ActionButton label="Страница события" onPress={() => openLink(eventUrl)} /> : null}
             {/* TODO(Бека): форма паспорта B3. */}
             <ActionButton label="В паспорт" onPress={() => undefined} />
           </View>

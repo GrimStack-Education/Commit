@@ -84,7 +84,7 @@ export const sampleEvents: TechEvent[] = [
     city: 'Астана',
     place: 'Astana Hub, Мангилик Ел 55',
     tags: ['typescript'],
-    url: null,
+    url: 'https://astanahub.com/events/typescript-night',
   },
   {
     id: 'e3',
