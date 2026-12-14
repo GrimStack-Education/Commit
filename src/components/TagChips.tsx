@@ -19,6 +19,7 @@ export function TagChips({ tags = FEED_TAGS, selected, onSelect }: TagChipsProps
   return (
     <ScrollView
       horizontal
+      style={styles.scroll}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={styles.row}
       accessibilityRole="tablist"
@@ -52,6 +53,8 @@ export function TagChips({ tags = FEED_TAGS, selected, onSelect }: TagChipsProps
 }
 
 const styles = StyleSheet.create({
+  // ScrollView по умолчанию растёт и сжимается: без этого чипы делят место с лентой и обрезаются.
+  scroll: { flexGrow: 0, flexShrink: 0 },
   row: { paddingHorizontal: spacing.md },
   touch: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: spacing.xs },
   chip: {

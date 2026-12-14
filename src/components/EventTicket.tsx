@@ -58,7 +58,7 @@ export function EventTicket({ event, going, now, onPress, onToggleGoing }: Event
           <Text
             style={[
               styles.badge,
-              today && { backgroundColor: colors.accent, color: colors.onAccent, overflow: 'hidden' },
+              today && [styles.badgeToday, { backgroundColor: colors.accent, color: colors.onAccent }],
               !today && { color: past ? colors.textMuted : colors.accent },
               past && styles.badgePast,
             ]}
@@ -111,7 +111,9 @@ const styles = StyleSheet.create({
   title: { fontSize: fontSize.title, lineHeight: 21, fontWeight: '700' },
   meta: { fontSize: fontSize.small },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 2 },
-  badge: { fontSize: fontSize.body, fontWeight: '700', paddingVertical: 1, paddingHorizontal: spacing.sm, borderRadius: radius.pill },
+  // Отступ только у плашки «сегодня»: у остальных текст выравнивается по заголовку.
+  badge: { fontSize: fontSize.body, fontWeight: '700', paddingVertical: 1 },
+  badgeToday: { paddingHorizontal: spacing.sm, borderRadius: radius.pill, overflow: 'hidden' },
   badgePast: { fontWeight: '500' },
   button: {
     minHeight: minTouch,

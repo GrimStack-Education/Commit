@@ -124,7 +124,15 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
         keyExtractor={(item) => (item.kind === 'article' ? `a${item.article.id}` : `e${item.event.id}`)}
         renderItem={renderItem}
         ListEmptyComponent={empty}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.accent} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void load(true)}
+            tintColor={colors.accent}
+            colors={[colors.accent]}
+            progressBackgroundColor={colors.surface}
+          />
+        }
         contentContainerStyle={styles.content}
       />
     </View>
