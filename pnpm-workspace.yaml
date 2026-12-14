@@ -1,0 +1,7 @@
+# Раскладка node_modules как у npm: так советует Expo для React Native
+nodeLinker: hoisted
+
+# Скрипты сборки зависимостей запрещены, пока явно не разрешены.
+# У @parcel/watcher есть готовые бинарники под каждую платформу, его сборка не нужна.
+allowBuilds:
+  '@parcel/watcher': false

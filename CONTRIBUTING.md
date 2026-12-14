@@ -34,10 +34,19 @@
 
 ## Начало работы
 
+Пакеты ставим только через pnpm: `npm install` создаст второй lock-файл и другую раскладку зависимостей. Версия pnpm закреплена в `package.json`, corepack подставит её сам.
+
 ```bash
-# взять свежий dev и открыть свою ветку
-git switch dev && git pull --rebase && git switch -c feature/data
+# один раз на компьютер: включить pnpm нужной версии
+corepack enable
 ```
+
+```bash
+# взять свежий dev, поставить зависимости и открыть свою ветку
+git switch dev && git pull --rebase && pnpm install && git switch -c feature/data
+```
+
+Если проект уже ставился через npm, перед `pnpm install` удалите старую папку `node_modules`.
 
 ## Влить свою работу в dev
 
@@ -48,7 +57,7 @@ git fetch origin && git rebase origin/dev
 
 ```bash
 # проверить перед вливанием
-npm run typecheck && npm test
+pnpm typecheck && pnpm test
 ```
 
 ```bash
@@ -106,4 +115,4 @@ Refs: A2
 
 ## Готово, когда
 
-`npm run typecheck` и `npm test` проходят, в Expo Go работает, есть состояния загрузки, пусто и ошибка (где уместно). Свой код каждый понимает и может изменить на защите.
+`pnpm typecheck` и `pnpm test` проходят, в Expo Go работает, есть состояния загрузки, пусто и ошибка (где уместно). Свой код каждый понимает и может изменить на защите.

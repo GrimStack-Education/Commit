@@ -48,5 +48,6 @@
     "setupFiles": [
       "./jest.setup.js"
     ]
-  }
+  },
+  "packageManager": "pnpm@12.18.0"
 }

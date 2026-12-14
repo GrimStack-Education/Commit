@@ -26,5 +26,5 @@ while read -r _lref lsha rref rsha; do
   esac
 done
 if [ "$run_checks" = 1 ]; then
-  npm run typecheck && npm test || exit 1
+  pnpm typecheck && pnpm test || exit 1
 fi
