@@ -92,3 +92,14 @@ test('закладка из ленты попадает в store с копией
   expect(store.getState().bookmarks.items).toEqual([{ kind: 'article', article: sampleArticles[0] }]);
   expect(screen.getAllByLabelText('Убрать из закладок')).toHaveLength(1);
 });
+
+test('смена тега без сети — ошибка, а не статьи прошлого тега', async () => {
+  await renderFeed();
+  expect(await screen.findByText(withoutAi!.title)).toBeTruthy();
+  fetchArticlesMock.mockRejectedValueOnce(new Error('Нет соединения с сервером'));
+
+  await fireEvent.press(screen.getAllByText('#ai')[0]);
+
+  expect(await screen.findByText('Нет соединения с сервером')).toBeTruthy();
+  expect(screen.queryByText(withoutAi!.title)).toBeNull();
+});

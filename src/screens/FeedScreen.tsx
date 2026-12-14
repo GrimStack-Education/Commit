@@ -117,7 +117,8 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
       <TagChips selected={tag} onSelect={(next) => dispatch(tagSelected(next))} />
       <FlatList
         // При свайпе список остаётся на месте, при первой загрузке и смене тега — индикатор.
-        data={current.status === 'loading' && !refreshing ? [] : items}
+        // Ошибка закрывает список: иначе под новым тегом остались бы статьи прошлого и сбой был бы не виден.
+        data={(current.status === 'loading' && !refreshing) || current.status === 'failed' ? [] : items}
         keyExtractor={(item) => (item.kind === 'article' ? `a${item.article.id}` : `e${item.event.id}`)}
         renderItem={renderItem}
         ListEmptyComponent={empty}
