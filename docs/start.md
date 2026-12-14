@@ -37,8 +37,8 @@ git clone https://github.com/GrimStack-Education/Commit.git && cd Commit && pnpm
 ```
 
 ```bash
-# создать локальный конфиг; адрес MockAPI даст Алиар после A1
-cp .env.example .env
+# создать локальный конфиг с адресом MockAPI (публичный, не секрет)
+echo 'EXPO_PUBLIC_EVENTS_API_URL=https://6b1fdd4a1cafc5cf6f0444b1.mockapi.io/api/v1' > .env
 ```
 
 ```bash
@@ -46,7 +46,7 @@ cp .env.example .env
 pnpm start
 ```
 
-Готово, когда на телефоне открываются три вкладки и в «Ленте» видны пробные статьи.
+Готово, когда на телефоне открываются три вкладки, в «Ленте» видны статьи из Dev.to и события из MockAPI.
 
 Проверить, что хуки включились: `git config core.hooksPath` должен вывести `.githooks`. Без них коммит с неправильным заголовком пройдёт локально, а отправка в `dev` упадёт уже на GitHub.
 
