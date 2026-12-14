@@ -12,7 +12,7 @@ import { LoadingState } from '../components/LoadingState';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { TagChips } from '../components/TagChips';
 import { loadArticles } from '../store/articlesSlice';
-import { tagSelected } from '../store/bookmarksSlice';
+import { bookmarkToggled, goingToggled, tagSelected } from '../store/bookmarksSlice';
 import { loadEvents, selectVisibleEvents } from '../store/eventsSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { useTheme } from '../theme/ThemeContext';
@@ -32,12 +32,6 @@ const KINDS = [
   { value: 'event', label: 'События' },
 ] as const;
 
-function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
-  const next = new Set(set);
-  if (!next.delete(value)) next.add(value);
-  return next;
-}
-
 export function FeedScreen({ navigation }: FeedScreenProps) {
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
@@ -48,9 +42,13 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
 
   const [kind, setKind] = useState<FeedKind>('article');
   const [refreshing, setRefreshing] = useState(false);
-  // TODO(Алиар): bookmarksSlice / A4.
-  const [bookmarkedIds, setBookmarkedIds] = useState<ReadonlySet<number>>(new Set());
-  const [goingIds, setGoingIds] = useState<ReadonlySet<string>>(new Set());
+  const bookmarks = useAppSelector((state) => state.bookmarks.items);
+  const goingIds = useAppSelector((state) => state.bookmarks.goingEventIds);
+  // Set, чтобы карточке не искать по массиву на каждой строке списка.
+  const bookmarkedIds = useMemo(
+    () => new Set(bookmarks.flatMap((bookmark) => (bookmark.kind === 'article' ? [bookmark.article.id] : []))),
+    [bookmarks],
+  );
 
   // Новый тег — новый запрос к Dev.to; прошлый отменяем, чтобы поздний ответ не перезаписал свежий.
   useEffect(() => {
@@ -86,14 +84,14 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
         article={item.article}
         bookmarked={bookmarkedIds.has(item.article.id)}
         onPress={() => navigation.navigate('Detail', { kind: 'article', id: item.article.id })}
-        onToggleBookmark={() => setBookmarkedIds((ids) => toggled(ids, item.article.id))}
+        onToggleBookmark={() => dispatch(bookmarkToggled({ kind: 'article', article: item.article }))}
       />
     ) : (
       <EventTicket
         event={item.event}
-        going={goingIds.has(item.event.id)}
+        going={goingIds.includes(item.event.id)}
         onPress={() => navigation.navigate('Detail', { kind: 'event', id: item.event.id })}
-        onToggleGoing={() => setGoingIds((ids) => toggled(ids, item.event.id))}
+        onToggleGoing={() => dispatch(goingToggled(item.event.id))}
       />
     );
 

@@ -38,7 +38,7 @@ async function renderFeed() {
       </ThemeProvider>
     </Provider>,
   );
-  return { navigate };
+  return { navigate, store };
 }
 
 const withoutAi = sampleArticles.find((a) => !a.tags.includes('ai'));
@@ -81,4 +81,14 @@ test('ошибка сети — текст ошибки и «Повторить�
   await fireEvent.press(screen.getByText('Повторить'));
 
   expect(await screen.findByText(sampleArticles[0].title)).toBeTruthy();
+});
+
+test('закладка из ленты попадает в store с копией статьи', async () => {
+  const { store } = await renderFeed();
+  await screen.findByText(sampleArticles[0].title);
+
+  await fireEvent.press(screen.getAllByLabelText('Добавить в закладки')[0]);
+
+  expect(store.getState().bookmarks.items).toEqual([{ kind: 'article', article: sampleArticles[0] }]);
+  expect(screen.getAllByLabelText('Убрать из закладок')).toHaveLength(1);
 });

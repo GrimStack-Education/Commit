@@ -6,18 +6,19 @@ import { Provider } from 'react-redux';
 import { DetailScreen } from '../../src/screens/DetailScreen';
 import { makeStore } from '../../src/store';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
-import type { BookmarkRef } from '../../src/types';
+import type { Bookmark, BookmarkRef } from '../../src/types';
 import { sampleArticles, sampleEvents } from '../../test-fixtures/feedSample';
 
 type DetailProps = ComponentProps<typeof DetailScreen>;
 
-async function renderDetail(params: BookmarkRef) {
+async function renderDetail(params: BookmarkRef, loaded = true, bookmarks: Bookmark[] = []) {
   // Приведение через unknown: из навигации экран использует только route.params.
   const props = { navigation: { navigate: jest.fn() }, route: { key: 'Detail', name: 'Detail', params } } as unknown as DetailProps;
   // «Деталь» берёт материал из store: кладём туда то, что уже загрузила лента.
   const store = makeStore({
-    articles: { items: sampleArticles, status: 'succeeded', error: null },
-    events: { items: sampleEvents, status: 'succeeded', error: null },
+    articles: { items: loaded ? sampleArticles : [], status: 'succeeded', error: null },
+    events: { items: loaded ? sampleEvents : [], status: 'succeeded', error: null },
+    bookmarks: { items: bookmarks, goingEventIds: [], tag: null },
   });
   await render(
     <Provider store={store}>
@@ -26,6 +27,7 @@ async function renderDetail(params: BookmarkRef) {
       </ThemeProvider>
     </Provider>,
   );
+  return store;
 }
 
 test('событие показывает заголовок и кнопки', async () => {
@@ -87,4 +89,21 @@ test('если ссылку не открыть, показываем сообщ
   expect(alert).toHaveBeenCalledWith('Не удалось открыть ссылку', expect.any(String));
   openURL.mockRestore();
   alert.mockRestore();
+});
+
+test('«Пойду» сохраняется в store', async () => {
+  const future = sampleEvents[0];
+  const store = await renderDetail({ kind: 'event', id: future.id });
+
+  await fireEvent.press(screen.getByText('Пойду'));
+  expect(store.getState().bookmarks.goingEventIds).toEqual([future.id]);
+  expect(screen.getByText('Иду ✓')).toBeTruthy();
+});
+
+test('статья в закладках открывается без сети из сохранённой копии', async () => {
+  const saved = sampleArticles[0];
+  await renderDetail({ kind: 'article', id: saved.id }, false, [{ kind: 'article', article: saved }]);
+
+  expect(screen.getByText(saved.title)).toBeTruthy();
+  expect(screen.getByText('В закладках')).toBeTruthy();
 });

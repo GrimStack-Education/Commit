@@ -1,10 +1,10 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../components/EmptyState';
-import { useAppSelector } from '../store/hooks';
+import { bookmarkToggled, goingToggled, selectBookmark, selectIsGoing } from '../store/bookmarksSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { useTheme } from '../theme/ThemeContext';
 import { fontSize, minTouch, monoFont, radius, spacing } from '../theme/tokens';
 import type { RootStackParamList } from '../types';
@@ -49,17 +49,18 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const params = route.params;
-  // TODO(Алиар): bookmarksSlice / A4; «Пойду» тоже уйдёт в store.
-  const [bookmarked, setBookmarked] = useState(false);
-  const [going, setGoing] = useState(false);
+  const dispatch = useAppDispatch();
+  const saved = useAppSelector((state) => selectBookmark(state, params));
+  const going = useAppSelector((state) => params.kind === 'event' && selectIsGoing(state, params.id));
+  const bookmarked = saved !== undefined;
 
-  // Материал уже загружен лентой; копию для офлайна (закладки) подключат A4 и B2.
+  // Сначала то, что загрузила лента; без сети — копия из закладки.
   const article = useAppSelector((state) =>
     params.kind === 'article' ? state.articles.items.find((item) => item.id === params.id) : undefined,
-  );
+  ) ?? (saved?.kind === 'article' ? saved.article : undefined);
   const event = useAppSelector((state) =>
     params.kind === 'event' ? state.events.items.find((item) => item.id === params.id) : undefined,
-  );
+  ) ?? (saved?.kind === 'event' ? saved.event : undefined);
 
   const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
   const eventUrl = event?.url ?? null;
@@ -106,7 +107,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
               <ActionButton
                 label={bookmarked ? 'В закладках' : 'В закладки'}
                 selected={bookmarked}
-                onPress={() => setBookmarked((value) => !value)}
+                onPress={() => dispatch(bookmarkToggled({ kind: 'article', article }))}
               />
             </View>
           </View>
@@ -129,7 +130,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
           <View style={styles.actions}>
             {/* Как в билете ленты: на прошедшее событие «Пойду» не предлагаем. */}
             {countdown === 'прошло' ? null : (
-              <ActionButton label={going ? 'Иду ✓' : 'Пойду'} filled={!going} selected={going} onPress={() => setGoing((value) => !value)} />
+              <ActionButton label={going ? 'Иду ✓' : 'Пойду'} filled={!going} selected={going} onPress={() => dispatch(goingToggled(event.id))} />
             )}
             {eventUrl ? <ActionButton label="Страница события" onPress={() => openLink(eventUrl)} /> : null}
             {/* TODO(Бека): форма паспорта B3. */}
