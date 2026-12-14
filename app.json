@@ -31,7 +31,8 @@
           "cameraPermission": "Commit использует камеру, чтобы сфотографировать бейдж или слайд.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-font"
     ]
   }
 }
