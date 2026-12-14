@@ -1,0 +1,8 @@
+#!/bin/sh
+# Проверяет формат первой строки: тип(область): что сделано — зачем
+subject=$(head -n 1 "$1")
+case "$subject" in Merge*|Revert*|fixup!*|squash!*|amend!*) exit 0 ;; esac
+if ! printf '%s' "$subject" | grep -Eq '^(feat|fix|test|docs|style|refactor|chore|perf|build|ci)\([a-z0-9-]+\): .{10,}'; then
+  echo "commit-msg: нужен формат «тип(область): что сделано — зачем», см. CONTRIBUTING.md" >&2
+  exit 1
+fi
