@@ -1,0 +1,110 @@
+[
+  {
+    "title": "Almaty JS Meetup #12",
+    "description": "Доклады про React Native, Bun и переход на новую архитектуру. После докладов нетворкинг.",
+    "startsAt": "2026-12-20T18:00:00+05:00",
+    "city": "Алматы",
+    "place": "Astana Hub Almaty, пр. Абая 52",
+    "tags": ["reactnative", "typescript"],
+    "url": "https://example.com/events/almaty-js-12"
+  },
+  {
+    "title": "TypeScript Night",
+    "description": "Вечер про строгую типизацию: generics, satisfies, типизация API-ответов без any.",
+    "startsAt": "2026-12-23T19:00:00+05:00",
+    "city": "Алматы",
+    "place": "AlmaU, ул. Розыбакиева 227, ауд. 301",
+    "tags": ["typescript"],
+    "url": null
+  },
+  {
+    "title": "AI для разработчиков: практикум",
+    "description": "Как подключать LLM к мобильному приложению: промпты, стриминг ответов, стоимость запросов.",
+    "startsAt": "2026-12-27T11:00:00+05:00",
+    "city": "Астана",
+    "place": "Astana Hub, пр. Мангилик Ел 55/8",
+    "tags": ["ai"],
+    "url": "https://example.com/events/ai-practicum"
+  },
+  {
+    "title": "Expo и EAS: от QR-кода до APK",
+    "description": "Живая сборка приложения через EAS Build, профили preview и production, переменные окружения.",
+    "startsAt": "2027-01-10T16:00:00+05:00",
+    "city": "Алматы",
+    "place": "Coworking Workplace, ул. Достык 89",
+    "tags": ["reactnative"],
+    "url": null
+  },
+  {
+    "title": "Mobile Dev Day KZ",
+    "description": "Конференция мобильных разработчиков: React Native, нативные модули, производительность списков.",
+    "startsAt": "2027-01-24T10:00:00+05:00",
+    "city": "Астана",
+    "place": "Конгресс-центр, ул. Сыганак 70",
+    "tags": ["reactnative", "typescript", "ai"],
+    "url": "https://example.com/events/mobile-dev-day"
+  },
+  {
+    "title": "Redux Toolkit без боли",
+    "description": "Слайсы, createAsyncThunk и селекторы на реальном проекте. Разбор частых ошибок.",
+    "startsAt": "2027-02-05T18:30:00+05:00",
+    "city": "Шымкент",
+    "place": "IT-парк Shymkent, пр. Тауке хана 17",
+    "tags": ["reactnative", "typescript"],
+    "url": null
+  },
+  {
+    "title": "ML Breakfast",
+    "description": "Утренняя встреча про машинное обучение: компьютерное зрение на смартфоне и on-device модели.",
+    "startsAt": "2027-02-14T09:00:00+05:00",
+    "city": "Алматы",
+    "place": "Кофейня Bowler, ул. Кабанбай батыра 83",
+    "tags": ["ai"],
+    "url": null
+  },
+  {
+    "title": "Hackathon: Smart City",
+    "description": "48 часов, команды до 4 человек, мобильные и AI-решения для города.",
+    "startsAt": "2027-03-06T10:00:00+05:00",
+    "city": "Караганда",
+    "place": "Технопарк КарТУ, пр. Нурсултана Назарбаева 56",
+    "tags": ["ai", "reactnative"],
+    "url": "https://example.com/events/smart-city-hack"
+  },
+  {
+    "title": "Almaty JS Meetup #11",
+    "description": "Прошлая встреча: React 19, Server Components и что из этого есть в React Native.",
+    "startsAt": "2026-11-22T18:00:00+05:00",
+    "city": "Алматы",
+    "place": "Astana Hub Almaty, пр. Абая 52",
+    "tags": ["reactnative", "typescript"],
+    "url": null
+  },
+  {
+    "title": "Типизация навигации в React Navigation",
+    "description": "Прошедший воркшоп: ParamList, route.params и вложенные навигаторы без any.",
+    "startsAt": "2026-11-30T17:00:00+05:00",
+    "city": "Астана",
+    "place": "Nazarbayev University, пр. Кабанбай батыра 53",
+    "tags": ["typescript", "reactnative"],
+    "url": "https://example.com/events/typed-navigation"
+  },
+  {
+    "title": "AI Product Talks",
+    "description": "Прошедшая панельная дискуссия: как стартапы Казахстана встраивают AI в продукты.",
+    "startsAt": "2026-12-05T19:00:00+05:00",
+    "city": "Алматы",
+    "place": "SmArt.Point, ул. Жибек Жолы 50",
+    "tags": ["ai"],
+    "url": null
+  },
+  {
+    "title": "Junior Dev Meetup",
+    "description": "Прошедшая встреча для начинающих: первая работа, портфолио и пет-проекты на React Native.",
+    "startsAt": "2026-12-10T18:00:00+05:00",
+    "city": "Шымкент",
+    "place": "IT-парк Shymkent, пр. Тауке хана 17",
+    "tags": ["reactnative"],
+    "url": null
+  }
+]
