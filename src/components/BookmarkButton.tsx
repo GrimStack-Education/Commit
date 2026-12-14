@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text } from 'react-native';
 
 import { useTheme } from '../theme/ThemeContext';
@@ -10,10 +10,10 @@ interface BookmarkButtonProps {
   accessibilityLabel: string;
 }
 
-// Единственная анимация приложения: «хлопок» при добавлении в закладки.
+// Анимация закладки: «хлопок» при добавлении в закладки.
 export function BookmarkButton({ active, onPress, accessibilityLabel }: BookmarkButtonProps) {
   const { colors } = useTheme();
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
   const first = useRef(true);
 
   useEffect(() => {
