@@ -1,12 +1,17 @@
 import type { TechEvent } from '../types';
+import { getJson } from './http';
 
-export const EVENTS_API_URL: string | undefined = process.env.EXPO_PUBLIC_EVENTS_API_URL;
+// Читаем при каждом запросе: Expo подставляет EXPO_PUBLIC_* при сборке, а тесты меняют значение на лету.
+function eventsUrl(path = ''): string {
+  const base = process.env.EXPO_PUBLIC_EVENTS_API_URL;
+  if (!base) throw new Error('Не задан адрес MockAPI: заполните EXPO_PUBLIC_EVENTS_API_URL в .env');
+  return `${base}/events${path}`;
+}
 
-// TODO(Алиар): запросы к MockAPI (ресурс events), проверка адреса, таймаут и ошибки сети.
 export async function fetchEvents(): Promise<TechEvent[]> {
-  throw new Error('not implemented');
+  return getJson<TechEvent[]>(eventsUrl());
 }
 
 export async function fetchEventById(id: string): Promise<TechEvent> {
-  throw new Error('not implemented');
+  return getJson<TechEvent>(eventsUrl(`/${encodeURIComponent(id)}`));
 }
