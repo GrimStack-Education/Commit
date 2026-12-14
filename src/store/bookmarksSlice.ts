@@ -15,7 +15,6 @@ const initialState: BookmarksState = {
 };
 
 // TODO(Алиар): добавление и удаление закладки, селекторы, «Пойду».
-// TODO(Алиар): селекторы отфильтрованных списков.
 const bookmarksSlice = createSlice({
   name: 'bookmarks',
   initialState,

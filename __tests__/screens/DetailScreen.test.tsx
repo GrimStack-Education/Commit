@@ -1,21 +1,30 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
 import type { ComponentProps } from 'react';
+import { Provider } from 'react-redux';
 
 import { DetailScreen } from '../../src/screens/DetailScreen';
-import { sampleArticles, sampleEvents } from '../../src/screens/feedSampleData';
+import { makeStore } from '../../src/store';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
 import type { BookmarkRef } from '../../src/types';
+import { sampleArticles, sampleEvents } from '../../test-fixtures/feedSample';
 
 type DetailProps = ComponentProps<typeof DetailScreen>;
 
 async function renderDetail(params: BookmarkRef) {
   // Приведение через unknown: из навигации экран использует только route.params.
   const props = { navigation: { navigate: jest.fn() }, route: { key: 'Detail', name: 'Detail', params } } as unknown as DetailProps;
+  // «Деталь» берёт материал из store: кладём туда то, что уже загрузила лента.
+  const store = makeStore({
+    articles: { items: sampleArticles, status: 'succeeded', error: null },
+    events: { items: sampleEvents, status: 'succeeded', error: null },
+  });
   await render(
-    <ThemeProvider>
-      <DetailScreen {...props} />
-    </ThemeProvider>,
+    <Provider store={store}>
+      <ThemeProvider>
+        <DetailScreen {...props} />
+      </ThemeProvider>
+    </Provider>,
   );
 }
 

@@ -1,7 +1,7 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ArticleCard } from '../components/ArticleCard';
@@ -11,13 +11,13 @@ import { EventTicket } from '../components/EventTicket';
 import { LoadingState } from '../components/LoadingState';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { TagChips } from '../components/TagChips';
-import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { loadArticles } from '../store/articlesSlice';
 import { tagSelected } from '../store/bookmarksSlice';
+import { loadEvents, selectVisibleEvents } from '../store/eventsSlice';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/tokens';
 import type { Article, RootStackParamList, TabParamList, TechEvent } from '../types';
-import { loadSampleFeed } from './feedSampleData';
-import type { SampleFeed } from './feedSampleData';
 
 type FeedScreenProps = CompositeScreenProps<
   BottomTabScreenProps<TabParamList, 'Feed'>,
@@ -25,7 +25,6 @@ type FeedScreenProps = CompositeScreenProps<
 >;
 
 type FeedKind = 'article' | 'event';
-type LoadStatus = 'loading' | 'succeeded' | 'failed';
 type FeedItem = { kind: 'article'; article: Article } | { kind: 'event'; event: TechEvent };
 
 const KINDS = [
@@ -43,44 +42,43 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
   const tag = useAppSelector((state) => state.bookmarks.tag);
+  const articles = useAppSelector((state) => state.articles);
+  const events = useAppSelector((state) => state.events);
+  const visibleEvents = useAppSelector(selectVisibleEvents);
 
   const [kind, setKind] = useState<FeedKind>('article');
-  const [status, setStatus] = useState<LoadStatus>('loading');
   const [refreshing, setRefreshing] = useState(false);
-  // TODO(Алиар): заменить на thunk и селекторы.
-  const [feed, setFeed] = useState<SampleFeed | null>(null);
   // TODO(Алиар): bookmarksSlice / A4.
   const [bookmarkedIds, setBookmarkedIds] = useState<ReadonlySet<number>>(new Set());
   const [goingIds, setGoingIds] = useState<ReadonlySet<string>>(new Set());
 
-  const load = useCallback(async (isRefresh: boolean) => {
-    if (isRefresh) setRefreshing(true);
-    else setStatus('loading');
-    try {
-      setFeed(await loadSampleFeed());
-      setStatus('succeeded');
-    } catch {
-      setStatus('failed');
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
+  // Новый тег — новый запрос к Dev.to; прошлый отменяем, чтобы поздний ответ не перезаписал свежий.
+  useEffect(() => {
+    const request = dispatch(loadArticles(tag));
+    return () => request.abort();
+  }, [dispatch, tag]);
 
   useEffect(() => {
-    void load(false);
-  }, [load]);
+    const request = dispatch(loadEvents());
+    return () => request.abort();
+  }, [dispatch]);
 
-  const items = useMemo<FeedItem[]>(() => {
-    if (!feed) return [];
-    if (kind === 'article') {
-      return feed.articles
-        .filter((article) => tag === null || article.tags.includes(tag))
-        .map((article) => ({ kind: 'article', article }));
-    }
-    return feed.events
-      .filter((event) => tag === null || event.tags.includes(tag))
-      .map((event) => ({ kind: 'event', event }));
-  }, [feed, kind, tag]);
+  const current = kind === 'article' ? articles : events;
+  const reload = () => (kind === 'article' ? dispatch(loadArticles(tag)) : dispatch(loadEvents()));
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  };
+
+  const items = useMemo<FeedItem[]>(
+    () =>
+      kind === 'article'
+        ? articles.items.map((article) => ({ kind: 'article', article }))
+        : visibleEvents.map((event) => ({ kind: 'event', event })),
+    [kind, articles.items, visibleEvents],
+  );
 
   const renderItem = ({ item }: { item: FeedItem }) =>
     item.kind === 'article' ? (
@@ -100,10 +98,10 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
     );
 
   let empty;
-  if (status === 'loading') {
+  if (current.status === 'idle' || current.status === 'loading') {
     empty = <LoadingState />;
-  } else if (status === 'failed' && !feed) {
-    empty = <ErrorState message="Проверьте соединение и попробуйте ещё раз." onRetry={() => void load(false)} />;
+  } else if (current.status === 'failed') {
+    empty = <ErrorState message={current.error ?? 'Проверьте соединение и попробуйте ещё раз.'} onRetry={() => void reload()} />;
   } else {
     empty = (
       <EmptyState
@@ -120,14 +118,15 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
       </View>
       <TagChips selected={tag} onSelect={(next) => dispatch(tagSelected(next))} />
       <FlatList
-        data={status === 'loading' ? [] : items}
+        // При свайпе список остаётся на месте, при первой загрузке и смене тега — индикатор.
+        data={current.status === 'loading' && !refreshing ? [] : items}
         keyExtractor={(item) => (item.kind === 'article' ? `a${item.article.id}` : `e${item.event.id}`)}
         renderItem={renderItem}
         ListEmptyComponent={empty}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
-            onRefresh={() => void load(true)}
+            onRefresh={() => void refresh()}
             tintColor={colors.accent}
             colors={[colors.accent]}
             progressBackgroundColor={colors.surface}

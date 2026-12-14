@@ -4,11 +4,11 @@ import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../components/EmptyState';
+import { useAppSelector } from '../store/hooks';
 import { useTheme } from '../theme/ThemeContext';
 import { fontSize, minTouch, monoFont, radius, spacing } from '../theme/tokens';
 import type { RootStackParamList } from '../types';
 import { formatCountdown } from '../utils/countdown';
-import { sampleArticles, sampleEvents } from './feedSampleData';
 
 type DetailScreenProps = NativeStackScreenProps<RootStackParamList, 'Detail'>;
 
@@ -53,9 +53,13 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const [bookmarked, setBookmarked] = useState(false);
   const [going, setGoing] = useState(false);
 
-  // TODO(Алиар): брать материал из store.
-  const article = params.kind === 'article' ? sampleArticles.find((item) => item.id === params.id) : undefined;
-  const event = params.kind === 'event' ? sampleEvents.find((item) => item.id === params.id) : undefined;
+  // Материал уже загружен лентой; копию для офлайна (закладки) подключат A4 и B2.
+  const article = useAppSelector((state) =>
+    params.kind === 'article' ? state.articles.items.find((item) => item.id === params.id) : undefined,
+  );
+  const event = useAppSelector((state) =>
+    params.kind === 'event' ? state.events.items.find((item) => item.id === params.id) : undefined,
+  );
 
   const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
   const eventUrl = event?.url ?? null;
