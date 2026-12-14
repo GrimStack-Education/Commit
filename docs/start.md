@@ -57,7 +57,7 @@ pnpm start
 git switch dev && git pull --rebase && pnpm install && git switch -c feature/data
 ```
 
-Работа → коммиты → `pnpm typecheck && pnpm test` → влить в `dev` по шагам из `CONTRIBUTING.md`. Вливаем хотя бы раз в день: остальные строят на вашем коде.
+Работа → коммиты → `pnpm typecheck && pnpm lint && pnpm test` → влить в `dev` по шагам из `CONTRIBUTING.md`. Вливаем хотя бы раз в день: остальные строят на вашем коде.
 
 ## Договорённости между частями
 
