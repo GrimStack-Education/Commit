@@ -1,22 +1,33 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
 import type { ComponentProps } from 'react';
+import { Provider } from 'react-redux';
 
 import { DetailScreen } from '../../src/screens/DetailScreen';
-import { sampleArticles, sampleEvents } from '../../src/screens/feedSampleData';
+import { makeStore } from '../../src/store';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
-import type { BookmarkRef } from '../../src/types';
+import type { Bookmark, BookmarkRef } from '../../src/types';
+import { sampleArticles, sampleEvents } from '../../test-fixtures/feedSample';
 
 type DetailProps = ComponentProps<typeof DetailScreen>;
 
-async function renderDetail(params: BookmarkRef) {
+async function renderDetail(params: BookmarkRef, loaded = true, bookmarks: Bookmark[] = []) {
   // Приведение через unknown: из навигации экран использует только route.params.
   const props = { navigation: { navigate: jest.fn() }, route: { key: 'Detail', name: 'Detail', params } } as unknown as DetailProps;
+  // «Деталь» берёт материал из store: кладём туда то, что уже загрузила лента.
+  const store = makeStore({
+    articles: { items: loaded ? sampleArticles : [], status: 'succeeded', error: null },
+    events: { items: loaded ? sampleEvents : [], status: 'succeeded', error: null },
+    bookmarks: { items: bookmarks, goingEventIds: [], tag: null },
+  });
   await render(
-    <ThemeProvider>
-      <DetailScreen {...props} />
-    </ThemeProvider>,
+    <Provider store={store}>
+      <ThemeProvider>
+        <DetailScreen {...props} />
+      </ThemeProvider>
+    </Provider>,
   );
+  return store;
 }
 
 test('событие показывает заголовок и кнопки', async () => {
@@ -78,4 +89,21 @@ test('если ссылку не открыть, показываем сообщ
   expect(alert).toHaveBeenCalledWith('Не удалось открыть ссылку', expect.any(String));
   openURL.mockRestore();
   alert.mockRestore();
+});
+
+test('«Пойду» сохраняется в store', async () => {
+  const future = sampleEvents[0];
+  const store = await renderDetail({ kind: 'event', id: future.id });
+
+  await fireEvent.press(screen.getByText('Пойду'));
+  expect(store.getState().bookmarks.goingEventIds).toEqual([future.id]);
+  expect(screen.getByText('Иду ✓')).toBeTruthy();
+});
+
+test('статья в закладках открывается без сети из сохранённой копии', async () => {
+  const saved = sampleArticles[0];
+  await renderDetail({ kind: 'article', id: saved.id }, false, [{ kind: 'article', article: saved }]);
+
+  expect(screen.getByText(saved.title)).toBeTruthy();
+  expect(screen.getByText('В закладках')).toBeTruthy();
 });

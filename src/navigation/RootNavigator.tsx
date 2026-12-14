@@ -27,7 +27,8 @@ export function RootNavigator() {
         },
       }}
     >
-      <Stack.Navigator>
+      {/* Анимация переходов по ТЗ: «Деталь» выезжает справа на обеих платформах. */}
+      <Stack.Navigator screenOptions={{ animation: 'slide_from_right' }}>
         <Stack.Screen name="Tabs" component={TabNavigator} options={{ headerShown: false }} />
         <Stack.Screen name="Detail" component={DetailScreen} options={{ title: 'Материал' }} />
       </Stack.Navigator>

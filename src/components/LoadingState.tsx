@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '../theme/ThemeContext';
@@ -9,7 +9,7 @@ const CARDS = 3;
 // Три скелетона в форме карточки статьи; пульсация непрозрачности на нативном драйвере.
 export function LoadingState() {
   const { colors } = useTheme();
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [opacity] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     const loop = Animated.loop(

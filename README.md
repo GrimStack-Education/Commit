@@ -83,6 +83,11 @@ pnpm typecheck
 ```
 
 ```bash
+# проверить линтером
+pnpm lint
+```
+
+```bash
 # запустить тесты
 pnpm test
 ```

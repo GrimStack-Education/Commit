@@ -25,6 +25,8 @@ export function TabNavigator() {
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
+        // Анимация переходов по ТЗ: вкладки сменяются сдвигом.
+        animation: 'shift',
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarIcon: ({ focused, color, size }) => (

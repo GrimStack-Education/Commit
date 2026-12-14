@@ -1,19 +1,31 @@
-import { configureStore } from '@reduxjs/toolkit';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 import { Provider } from 'react-redux';
 
 import { FeedScreen } from '../../src/screens/FeedScreen';
-import { sampleArticles, sampleEvents } from '../../src/screens/feedSampleData';
-import { bookmarksReducer } from '../../src/store/bookmarksSlice';
-import { filtersReducer } from '../../src/store/filtersSlice';
+import { fetchArticles } from '../../src/services/articlesApi';
+import { fetchEvents } from '../../src/services/eventsApi';
+import { makeStore } from '../../src/store';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
+import { sampleArticles, sampleEvents } from '../../test-fixtures/feedSample';
+
+jest.mock('../../src/services/articlesApi');
+jest.mock('../../src/services/eventsApi');
+const fetchArticlesMock = jest.mocked(fetchArticles);
+const fetchEventsMock = jest.mocked(fetchEvents);
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  // Как Dev.to: тег фильтрует на сервере.
+  fetchArticlesMock.mockImplementation(async (tag) => sampleArticles.filter((a) => tag === null || a.tags.includes(tag)));
+  fetchEventsMock.mockResolvedValue(sampleEvents);
+});
 
 type FeedProps = ComponentProps<typeof FeedScreen>;
 
 async function renderFeed() {
   const navigate = jest.fn();
-  const store = configureStore({ reducer: { bookmarks: bookmarksReducer, filters: filtersReducer } });
+  const store = makeStore();
   // Навигацию мокаем минимальным объектом: приведение через unknown, полный тип CompositeScreenProps избыточен.
   const props = {
     navigation: { navigate },
@@ -26,7 +38,7 @@ async function renderFeed() {
       </ThemeProvider>
     </Provider>,
   );
-  return { navigate };
+  return { navigate, store };
 }
 
 const withoutAi = sampleArticles.find((a) => !a.tags.includes('ai'));
@@ -59,4 +71,35 @@ test('переключатель показывает события', async () 
 
   await fireEvent.press(screen.getByText(sampleEvents[0].title));
   expect(navigate).toHaveBeenCalledWith('Detail', { kind: 'event', id: sampleEvents[0].id });
+});
+
+test('ошибка сети — текст ошибки и «Повторить» загружает заново', async () => {
+  fetchArticlesMock.mockRejectedValueOnce(new Error('Нет соединения с сервером'));
+  await renderFeed();
+
+  expect(await screen.findByText('Нет соединения с сервером')).toBeTruthy();
+  await fireEvent.press(screen.getByText('Повторить'));
+
+  expect(await screen.findByText(sampleArticles[0].title)).toBeTruthy();
+});
+
+test('закладка из ленты попадает в store с копией статьи', async () => {
+  const { store } = await renderFeed();
+  await screen.findByText(sampleArticles[0].title);
+
+  await fireEvent.press(screen.getAllByLabelText('Добавить в закладки')[0]);
+
+  expect(store.getState().bookmarks.items).toEqual([{ kind: 'article', article: sampleArticles[0] }]);
+  expect(screen.getAllByLabelText('Убрать из закладок')).toHaveLength(1);
+});
+
+test('смена тега без сети — ошибка, а не статьи прошлого тега', async () => {
+  await renderFeed();
+  expect(await screen.findByText(withoutAi!.title)).toBeTruthy();
+  fetchArticlesMock.mockRejectedValueOnce(new Error('Нет соединения с сервером'));
+
+  await fireEvent.press(screen.getAllByText('#ai')[0]);
+
+  expect(await screen.findByText('Нет соединения с сервером')).toBeTruthy();
+  expect(screen.queryByText(withoutAi!.title)).toBeNull();
 });

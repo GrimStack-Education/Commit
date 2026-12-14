@@ -1,6 +1,6 @@
-import type { Article, TechEvent } from '../types';
+import type { Article, TechEvent } from '../src/types';
 
-// TODO(Алиар): заменить на thunk и селекторы из store, этот файл удалить.
+// Пробная лента для тестов экранов: раньше жила в src/screens, пока не было store.
 
 const today = new Date();
 // События считаем от текущего дня, чтобы «сегодня» и «прошло» не протухали.
@@ -107,15 +107,3 @@ export const sampleEvents: TechEvent[] = [
     url: null,
   },
 ];
-
-export interface SampleFeed {
-  articles: Article[];
-  events: TechEvent[];
-}
-
-/** Имитация сетевого запроса: задержка 600 мс. */
-export async function loadSampleFeed(): Promise<SampleFeed> {
-  await new Promise<void>((resolve) => setTimeout(resolve, 600));
-  return { articles: sampleArticles, events: sampleEvents };
-}
-

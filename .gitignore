@@ -53,3 +53,6 @@ coverage/
 # проект на pnpm: lock-файлы других менеджеров не коммитим
 package-lock.json
 yarn.lock
+
+# локальные файлы Claude Code и worktree агентов
+.claude/

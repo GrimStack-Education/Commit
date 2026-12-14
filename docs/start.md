@@ -9,10 +9,11 @@
 | Каркас: навигация, типы, store, тема, CI, git-хуки | готово |
 | Стас, S1–S5: карточки, билет, чипы, состояния, «Лента», «Деталь», анимация | готово, в `dev` |
 | Стас, S6: тест отсчёта дней | готово; слайды 2–3 в работе |
-| Алиар, A1–A6 | не начато |
+| Алиар, A1–A5: MockAPI, сервисы, слайсы, закладки и «Пойду», экран «Закладки» | готово, в `dev` |
+| Алиар, A6: тест закладок готов, слайды 4–5 | в работе |
 | Бека, B1–B6 | не начато |
 
-«Лента» и «Деталь» пока работают на пробных данных из `src/screens/feedSampleData.ts`. Закладка и «Пойду» живут в `useState` экрана и между экранами не видны: это закроет A4.
+«Лента» и «Деталь» берут данные из store (`state.articles`, `state.events`), а те — из Dev.to и MockAPI; пробные данные остались только для тестов в `test-fixtures/feedSample.ts`. Закладки и «Пойду» лежат в `bookmarksSlice` и видны на всех экранах; Беке осталось сохранить их в AsyncStorage (B1).
 
 Все места, которые ждут вашей работы, помечены в коде комментарием `TODO(Алиар)` или `TODO(Бека)`:
 
@@ -36,8 +37,8 @@ git clone https://github.com/GrimStack-Education/Commit.git && cd Commit && pnpm
 ```
 
 ```bash
-# создать локальный конфиг; адрес MockAPI даст Алиар после A1
-cp .env.example .env
+# создать локальный конфиг с адресом MockAPI (публичный, не секрет)
+echo 'EXPO_PUBLIC_EVENTS_API_URL=https://6b1fdd4a1cafc5cf6f0444b1.mockapi.io/api/v1' > .env
 ```
 
 ```bash
@@ -45,7 +46,7 @@ cp .env.example .env
 pnpm start
 ```
 
-Готово, когда на телефоне открываются три вкладки и в «Ленте» видны пробные статьи.
+Готово, когда на телефоне открываются три вкладки, в «Ленте» видны статьи из Dev.to и события из MockAPI.
 
 Проверить, что хуки включились: `git config core.hooksPath` должен вывести `.githooks`. Без них коммит с неправильным заголовком пройдёт локально, а отправка в `dev` упадёт уже на GitHub.
 
@@ -56,7 +57,7 @@ pnpm start
 git switch dev && git pull --rebase && pnpm install && git switch -c feature/data
 ```
 
-Работа → коммиты → `pnpm typecheck && pnpm test` → влить в `dev` по шагам из `CONTRIBUTING.md`. Вливаем хотя бы раз в день: остальные строят на вашем коде.
+Работа → коммиты → `pnpm typecheck && pnpm lint && pnpm test` → влить в `dev` по шагам из `CONTRIBUTING.md`. Вливаем хотя бы раз в день: остальные строят на вашем коде.
 
 ## Договорённости между частями
 
@@ -83,8 +84,8 @@ export const loadArticles = createAsyncThunk(/* 'articles/load', (tag: FeedTag |
 export const loadEvents = createAsyncThunk(/* 'events/load', () => fetchEvents() */);
 
 // bookmarksSlice.ts
-interface BookmarksState { items: Bookmark[]; goingEventIds: string[] }
-// экшены: bookmarkToggled(Bookmark), goingToggled(eventId), bookmarksRestored(Bookmark[]), goingRestored(string[])
+interface BookmarksState { items: Bookmark[]; goingEventIds: string[]; tag: FeedTag | null }
+// экшены: bookmarkToggled(Bookmark), goingToggled(eventId), bookmarksRestored(Bookmark[]), goingRestored(string[]), tagSelected(FeedTag | null)
 // селекторы: selectIsBookmarked(state, ref: BookmarkRef), selectIsGoing(state, eventId)
 ```
 
@@ -120,7 +121,7 @@ interface BookmarksState { items: Bookmark[]; goingEventIds: string[] }
 | `readingTimeMinutes` | `reading_time_minutes` | `reading_time_minutes` |
 | текст для офлайна | нет | `body_markdown` или `body_html` |
 
-**A3. Слайсы статей и событий** с `createAsyncThunk` и статусами `idle/loading/succeeded/failed`; зарегистрировать в `src/store/index.ts`. Фильтр по тегу уже лежит в `filtersSlice` (`state.filters.tag`).
+**A3. Слайсы статей и событий** с `createAsyncThunk` и статусами `idle/loading/succeeded/failed`; зарегистрировать в `src/store/index.ts`. Фильтр по тегу по ТЗ лежит в `bookmarksSlice` (`state.bookmarks.tag`, экшен `tagSelected`).
 
 **A4. Закладки и «Пойду»** в `bookmarksSlice.ts`: закладка хранит копию объекта (`Bookmark`), чтобы открываться без сети. После A4 Стас уберёт `useState` из «Ленты» и «Детали».
 

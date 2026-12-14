@@ -59,7 +59,7 @@ git fetch origin && git rebase origin/dev
 
 ```bash
 # проверить перед вливанием
-pnpm typecheck && pnpm test
+pnpm typecheck && pnpm lint && pnpm test
 ```
 
 ```bash
@@ -117,4 +117,4 @@ Refs: A2
 
 ## Готово, когда
 
-`pnpm typecheck` и `pnpm test` проходят, в Expo Go работает, есть состояния загрузки, пусто и ошибка (где уместно). Свой код каждый понимает и может изменить на защите.
+`pnpm typecheck`, `pnpm lint` и `pnpm test` проходят, в Expo Go работает, есть состояния загрузки, пусто и ошибка (где уместно). Свой код каждый понимает и может изменить на защите.
