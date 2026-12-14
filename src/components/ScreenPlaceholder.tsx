@@ -10,7 +10,6 @@ interface ScreenPlaceholderProps {
 }
 
 // Временная заглушка экрана: удалить, когда все экраны будут готовы.
-// TODO(Стас): здесь же появятся карточка статьи, билет события, чипы тегов, загрузка и ошибка.
 export function ScreenPlaceholder({ title, hint, children }: ScreenPlaceholderProps) {
   const { colors } = useTheme();
 
