@@ -6,14 +6,13 @@ import { Provider } from 'react-redux';
 import { FeedScreen } from '../../src/screens/FeedScreen';
 import { sampleArticles, sampleEvents } from '../../src/screens/feedSampleData';
 import { bookmarksReducer } from '../../src/store/bookmarksSlice';
-import { filtersReducer } from '../../src/store/filtersSlice';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
 
 type FeedProps = ComponentProps<typeof FeedScreen>;
 
 async function renderFeed() {
   const navigate = jest.fn();
-  const store = configureStore({ reducer: { bookmarks: bookmarksReducer, filters: filtersReducer } });
+  const store = configureStore({ reducer: { bookmarks: bookmarksReducer } });
   // Навигацию мокаем минимальным объектом: приведение через unknown, полный тип CompositeScreenProps избыточен.
   const props = {
     navigation: { navigate },

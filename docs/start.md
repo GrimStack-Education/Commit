@@ -83,8 +83,8 @@ export const loadArticles = createAsyncThunk(/* 'articles/load', (tag: FeedTag |
 export const loadEvents = createAsyncThunk(/* 'events/load', () => fetchEvents() */);
 
 // bookmarksSlice.ts
-interface BookmarksState { items: Bookmark[]; goingEventIds: string[] }
-// экшены: bookmarkToggled(Bookmark), goingToggled(eventId), bookmarksRestored(Bookmark[]), goingRestored(string[])
+interface BookmarksState { items: Bookmark[]; goingEventIds: string[]; tag: FeedTag | null }
+// экшены: bookmarkToggled(Bookmark), goingToggled(eventId), bookmarksRestored(Bookmark[]), goingRestored(string[]), tagSelected(FeedTag | null)
 // селекторы: selectIsBookmarked(state, ref: BookmarkRef), selectIsGoing(state, eventId)
 ```
 
@@ -120,7 +120,7 @@ interface BookmarksState { items: Bookmark[]; goingEventIds: string[] }
 | `readingTimeMinutes` | `reading_time_minutes` | `reading_time_minutes` |
 | текст для офлайна | нет | `body_markdown` или `body_html` |
 
-**A3. Слайсы статей и событий** с `createAsyncThunk` и статусами `idle/loading/succeeded/failed`; зарегистрировать в `src/store/index.ts`. Фильтр по тегу уже лежит в `filtersSlice` (`state.filters.tag`).
+**A3. Слайсы статей и событий** с `createAsyncThunk` и статусами `idle/loading/succeeded/failed`; зарегистрировать в `src/store/index.ts`. Фильтр по тегу по ТЗ лежит в `bookmarksSlice` (`state.bookmarks.tag`, экшен `tagSelected`).
 
 **A4. Закладки и «Пойду»** в `bookmarksSlice.ts`: закладка хранит копию объекта (`Bookmark`), чтобы открываться без сети. После A4 Стас уберёт `useState` из «Ленты» и «Детали».
 

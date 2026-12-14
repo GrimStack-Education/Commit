@@ -12,7 +12,7 @@ import { LoadingState } from '../components/LoadingState';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { TagChips } from '../components/TagChips';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { tagSelected } from '../store/filtersSlice';
+import { tagSelected } from '../store/bookmarksSlice';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/tokens';
 import type { Article, RootStackParamList, TabParamList, TechEvent } from '../types';
@@ -42,7 +42,7 @@ function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
 export function FeedScreen({ navigation }: FeedScreenProps) {
   const { colors } = useTheme();
   const dispatch = useAppDispatch();
-  const tag = useAppSelector((state) => state.filters.tag);
+  const tag = useAppSelector((state) => state.bookmarks.tag);
 
   const [kind, setKind] = useState<FeedKind>('article');
   const [status, setStatus] = useState<LoadStatus>('loading');
