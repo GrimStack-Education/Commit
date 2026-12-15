@@ -1,3 +1,12 @@
+import { fetchArticleText } from '../services/articlesApi';
+
+import {
+  loadArticleText,
+  saveArticleText,
+  removeArticleText,
+} from '../storage/articleTextStorage';
+
+import type { Bookmark } from '../types';
 
 import {
   loadBookmarks,
@@ -20,6 +29,15 @@ import { passportRestored } from './passportSlice';
 import type { makeStore } from './index';
 
 type AppStore = ReturnType<typeof makeStore>;
+
+// Получение ID статей, добавленных в закладки.
+function getArticleIds(bookmarks: Bookmark[]): number[] {
+  return bookmarks.flatMap((bookmark) =>
+    bookmark.kind === 'article'
+      ? [bookmark.article.id]
+      : [],
+  );
+}
 
 // Восстановление данных при запуске приложения.
 export async function restorePersistedState(
@@ -58,6 +76,70 @@ export function subscribeToPersistence(
   let previousState = store.getState();
   let pendingWrite = Promise.resolve();
 
+  const articleTasks = new Map<number, Promise<void>>();
+
+  // Последовательное выполнение операций для одной статьи.
+  function enqueueArticleTask(
+    articleId: number,
+    operation: () => Promise<void>,
+  ): void {
+    const previousTask =
+      articleTasks.get(articleId) ?? Promise.resolve();
+
+    const task = previousTask
+      .then(operation)
+      .catch((error) => {
+        console.warn(
+          `Ошибка офлайн-хранения статьи ${articleId}:`,
+          error,
+        );
+      });
+
+    articleTasks.set(articleId, task);
+
+    void task.then(() => {
+      if (articleTasks.get(articleId) === task) {
+        articleTasks.delete(articleId);
+      }
+    });
+  }
+
+  // Загрузка полного текста статьи.
+  function downloadArticle(articleId: number): void {
+    enqueueArticleTask(articleId, async () => {
+      const isBookmarked = () =>
+        getArticleIds(
+          store.getState().bookmarks.items,
+        ).includes(articleId);
+
+      if (!isBookmarked()) {
+        return;
+      }
+
+      const cached = await loadArticleText(articleId);
+
+      if (cached !== null) {
+        return;
+      }
+
+      const text = await fetchArticleText(articleId);
+
+      if (typeof text !== 'string' || !text.trim()) {
+        throw new Error('Получен пустой текст статьи.');
+      }
+
+      // Проверяем, не удалил ли пользователь закладку.
+      if (isBookmarked()) {
+        await saveArticleText(articleId, text);
+      }
+    });
+  }
+
+  // Проверяем ранее сохранённые закладки при запуске.
+  for (const articleId of getArticleIds(previousState.bookmarks.items)) {
+    downloadArticle(articleId);
+  }
+
   return store.subscribe(() => {
     const currentState = store.getState();
     const writes: (() => Promise<void>)[] = [];
@@ -70,6 +152,30 @@ export function subscribeToPersistence(
       writes.push(() =>
         saveBookmarks(currentState.bookmarks.items),
       );
+
+      const previousIds = new Set(
+        getArticleIds(previousState.bookmarks.items),
+      );
+
+      const currentIds = new Set(
+        getArticleIds(currentState.bookmarks.items),
+      );
+
+      // Загружаем тексты новых закладок.
+      for (const articleId of currentIds) {
+        if (!previousIds.has(articleId)) {
+          downloadArticle(articleId);
+        }
+      }
+
+      // Удаляем тексты удалённых закладок.
+      for (const articleId of previousIds) {
+        if (!currentIds.has(articleId)) {
+          enqueueArticleTask(articleId, () =>
+            removeArticleText(articleId),
+          );
+        }
+      }
     }
 
     // Проверяем изменение отметок «Пойду».

@@ -1,3 +1,5 @@
+import { fetchArticleText } from '../../src/services/articlesApi';
+import { loadArticleText } from '../../src/storage/articleTextStorage';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { waitFor } from '@testing-library/react-native';
@@ -54,9 +56,17 @@ const passportEntry: PassportEntry = {
   photoUri: null,
 };
 
+jest.mock('../../src/services/articlesApi', () => ({
+  ...jest.requireActual('../../src/services/articlesApi'),
+  fetchArticleText: jest.fn(),
+}));
+
 beforeEach(async () => {
   await AsyncStorage.clear();
   jest.clearAllMocks();
+  jest.mocked(fetchArticleText).mockResolvedValue(
+    'Тестовый полный текст статьи',
+  );
 });
 
 describe('Локальное хранение данных', () => {
@@ -144,6 +154,9 @@ describe('Синхронизация Redux и AsyncStorage', () => {
         expect(await loadBookmarks()).toEqual([bookmark]);
         expect(await loadGoingEventIds()).toEqual(['event-1']);
         expect(await loadPassport()).toEqual([passportEntry]);
+        expect(await loadArticleText(article.id)).toBe(
+          'Тестовый полный текст статьи',
+        );
       });
     } finally {
       unsubscribe();
@@ -159,14 +172,25 @@ describe('Синхронизация Redux и AsyncStorage', () => {
       store.dispatch(bookmarkToggled(bookmark));
 
       await waitFor(() => {
-        expect(AsyncStorage.setItem).toHaveBeenCalledTimes(2);
+        const calls = jest
+          .mocked(AsyncStorage.setItem)
+          .mock.calls.filter(
+            ([key]) => key === '@commit/bookmarks',
+          );
 
-        expect(AsyncStorage.setItem).toHaveBeenLastCalledWith(
+        expect(calls).toHaveLength(2);
+
+        expect(calls[calls.length - 1]).toEqual([
           '@commit/bookmarks',
           '[]',
+        ]);
+
+        expect(AsyncStorage.removeItem).toHaveBeenCalledWith(
+          `@commit/article-text:${article.id}`,
         );
       });
 
+      expect(await loadArticleText(article.id)).toBeNull();
       expect(await loadBookmarks()).toEqual([]);
     } finally {
       unsubscribe();
