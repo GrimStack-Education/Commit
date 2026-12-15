@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Switch,
 } from 'react-native';
 
 import { EmptyState } from '../components/EmptyState';
@@ -30,10 +31,36 @@ import { useTheme } from '../theme/ThemeContext';
 import type { PassportEntry } from '../types';
 
 export function ProfileScreen() {
-  const { colors } = useTheme();
+  const { colors, mode, setMode } = useTheme();
   const dispatch = useAppDispatch();
 
   const entries = useAppSelector(selectPassportEntries);
+
+  const bookmarksCount = useAppSelector(
+    (state) => state.bookmarks.items.length,
+  );
+
+  const goingCount = useAppSelector(
+    (state) => state.bookmarks.goingEventIds.length,
+  );
+
+  const stats = [
+    {
+      label: 'Закладки',
+      value: bookmarksCount,
+      icon: 'bookmark-outline',
+    },
+    {
+      label: 'Пойду',
+      value: goingCount,
+      icon: 'calendar-outline',
+    },
+    {
+      label: 'Паспорт',
+      value: entries.length,
+      icon: 'ticket-outline',
+    },
+  ] as const;
 
   const [editingEntry, setEditingEntry] =
     useState<PassportEntry | null>(null);
@@ -182,14 +209,136 @@ export function ProfileScreen() {
                 { color: colors.text },
               ]}
             >
-              Паспорт митапов
+              Профиль
             </Text>
+
+            {/* Статистика пользователя */}
+            <View style={styles.statsRow}>
+              {stats.map((stat) => (
+                <View
+                  key={stat.label}
+                  style={[
+                    styles.statCard,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Ionicons
+                    name={stat.icon}
+                    size={24}
+                    color={colors.accent}
+                  />
+
+                  <Text
+                    style={[
+                      styles.statValue,
+                      { color: colors.text },
+                    ]}
+                  >
+                    {stat.value}
+                  </Text>
+
+                  <Text
+                    style={[
+                      styles.statLabel,
+                      { color: colors.textMuted },
+                    ]}
+                  >
+                    {stat.label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+
+            {/* Настройки приложения */}
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: colors.text },
+              ]}
+            >
+              Настройки
+            </Text>
+
+            <View
+              style={[
+                styles.settingsCard,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                },
+              ]}
+            >
+              <Ionicons
+                name={
+                  mode === 'dark'
+                    ? 'moon-outline'
+                    : 'sunny-outline'
+                }
+                size={24}
+                color={colors.accent}
+              />
+
+              <View style={styles.settingsText}>
+                <Text
+                  style={[
+                    styles.settingLabel,
+                    { color: colors.text },
+                  ]}
+                >
+                  Тёмная тема
+                </Text>
+
+                <Text
+                  style={[
+                    styles.settingHint,
+                    { color: colors.textMuted },
+                  ]}
+                >
+                  {mode === 'dark'
+                    ? 'Включена'
+                    : 'Выключена'}
+                </Text>
+              </View>
+
+              <Switch
+                accessibilityLabel="Тёмная тема"
+                value={mode === 'dark'}
+                onValueChange={(enabled) => {
+                  setMode(enabled ? 'dark' : 'light');
+                }}
+                trackColor={{
+                  false: colors.border,
+                  true: colors.accent,
+                }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            {/* Заголовок паспорта */}
+            <View style={styles.passportHeader}>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: colors.text },
+                ]}
+              >
+                Паспорт митапов
+              </Text>
+
+              <Text style={{ color: colors.textMuted }}>
+                Всего: {entries.length}
+              </Text>
+            </View>
 
             <Text style={{ color: colors.textMuted }}>
               История твоих мероприятий
             </Text>
           </View>
         }
+
         ListEmptyComponent={
           <EmptyState
             title="Паспорт пока пуст"
@@ -271,4 +420,61 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+    marginBottom: 14,
+  },
+  statCard: {
+    flex: 1,
+    minWidth: 0,
+    borderWidth: 1,
+    borderRadius: 16,
+    paddingVertical: 18,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  statValue: {
+    fontSize: 26,
+    fontWeight: '700',
+  },
+  statLabel: {
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '700',
+  },
+  settingsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 18,
+  },
+  settingsText: {
+    flex: 1,
+    gap: 4,
+  },
+  settingLabel: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  settingHint: {
+    fontSize: 12,
+  },
+  passportHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+
 });
