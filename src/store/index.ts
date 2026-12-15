@@ -6,6 +6,11 @@ import { bookmarksReducer } from './bookmarksSlice';
 import { eventsReducer } from './eventsSlice';
 import { passportReducer } from './passportSlice';
 
+import {
+  restorePersistedState,
+  subscribeToPersistence,
+} from './persistence';
+
 const rootReducer = combineReducers({
   articles: articlesReducer,
   events: eventsReducer,
@@ -23,5 +28,15 @@ export const makeStore = (preloadedState?: Partial<RootState>) =>
   });
 
 export const store = makeStore();
+
+let initialization: Promise<void> | undefined;
+
+export function initializeStore(): Promise<void> {
+  initialization ??= restorePersistedState(store).then(() => {
+    subscribeToPersistence(store);
+  });
+
+  return initialization;
+}
 
 export type AppDispatch = typeof store.dispatch;
