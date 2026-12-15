@@ -9,6 +9,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArticleContent } from '../components/ArticleContent';
+
 import { EmptyState } from '../components/EmptyState';
 import { bookmarkToggled, goingToggled, selectBookmark, selectIsGoing } from '../store/bookmarksSlice';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
@@ -124,6 +126,10 @@ export function DetailScreen({ route }: DetailScreenProps) {
                 onPress={() => dispatch(bookmarkToggled({ kind: 'article', article }))}
               />
             </View>
+            <ArticleContent
+              key={article.id}
+              articleId={article.id}
+            />
           </View>
         </>
       ) : null}
