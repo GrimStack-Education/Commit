@@ -30,6 +30,13 @@ async function renderDetail(params: BookmarkRef, loaded = true, bookmarks: Bookm
   return store;
 }
 
+jest.mock('../../src/services/articlesApi', () => ({
+  ...jest.requireActual('../../src/services/articlesApi'),
+  fetchArticleText: jest.fn().mockResolvedValue(
+    'Полный тестовый текст статьи',
+  ),
+}));
+
 test('событие показывает заголовок и кнопки', async () => {
   await renderDetail({ kind: 'event', id: sampleEvents[0].id });
 

@@ -1,12 +1,36 @@
-// TODO(Бека): офлайн-текст сохранённых статей.
-export async function loadArticleText(articleId: number): Promise<string | null> {
-  throw new Error('not implemented');
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const ARTICLE_TEXT_PREFIX = '@commit/article-text:';
+
+// Формирование уникального ключа статьи.
+function getArticleKey(articleId: number): string {
+  return `${ARTICLE_TEXT_PREFIX}${articleId}`;
 }
 
-export async function saveArticleText(articleId: number, text: string): Promise<void> {
-  throw new Error('not implemented');
+// Загрузка сохранённого текста статьи.
+export async function loadArticleText(
+  articleId: number,
+): Promise<string | null> {
+  return AsyncStorage.getItem(getArticleKey(articleId));
 }
 
-export async function removeArticleText(articleId: number): Promise<void> {
-  throw new Error('not implemented');
+// Сохранение полного текста статьи.
+export async function saveArticleText(
+  articleId: number,
+  text: string,
+): Promise<void> {
+  await AsyncStorage.setItem(
+    getArticleKey(articleId),
+    text,
+  );
+}
+
+// Удаление локального текста статьи.
+export async function removeArticleText(
+  articleId: number,
+): Promise<void> {
+  await AsyncStorage.removeItem(
+    getArticleKey(articleId),
+  );
 }

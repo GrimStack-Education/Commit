@@ -44,6 +44,12 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1dea02a0-9135-44ed-a049-48d005f6578a"
+      }
+    },
+    "owner": "grimstack-team"
   }
 }

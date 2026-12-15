@@ -1,6 +1,15 @@
+import { useState } from 'react';
+import { PassportForm } from '../components/PassportForm';
+import {
+  passportEntrySaved,
+  selectPassportEntryByEventId,
+} from '../store/passportSlice';
+
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Alert, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { ArticleContent } from '../components/ArticleContent';
 
 import { EmptyState } from '../components/EmptyState';
 import { bookmarkToggled, goingToggled, selectBookmark, selectIsGoing } from '../store/bookmarksSlice';
@@ -50,6 +59,13 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const insets = useSafeAreaInsets();
   const params = route.params;
   const dispatch = useAppDispatch();
+  const [passportOpen, setPassportOpen] = useState(false);
+
+  const passportEntry = useAppSelector((state) =>
+    params.kind === 'event'
+      ? selectPassportEntryByEventId(state, params.id)
+      : undefined,
+  );
   const saved = useAppSelector((state) => selectBookmark(state, params));
   const going = useAppSelector((state) => params.kind === 'event' && selectIsGoing(state, params.id));
   const bookmarked = saved !== undefined;
@@ -110,6 +126,10 @@ export function DetailScreen({ route }: DetailScreenProps) {
                 onPress={() => dispatch(bookmarkToggled({ kind: 'article', article }))}
               />
             </View>
+            <ArticleContent
+              key={article.id}
+              articleId={article.id}
+            />
           </View>
         </>
       ) : null}
@@ -133,9 +153,26 @@ export function DetailScreen({ route }: DetailScreenProps) {
               <ActionButton label={going ? 'Иду ✓' : 'Пойду'} filled={!going} selected={going} onPress={() => dispatch(goingToggled(event.id))} />
             )}
             {eventUrl ? <ActionButton label="Страница события" onPress={() => openLink(eventUrl)} /> : null}
-            {/* TODO(Бека): форма паспорта B3. */}
-            <ActionButton label="В паспорт" onPress={() => undefined} />
+            <ActionButton
+              label={passportEntry ? 'В паспорте ✓' : 'В паспорт'}
+              selected={Boolean(passportEntry)}
+              onPress={() => setPassportOpen(true)}
+            />
           </View>
+
+          {passportOpen && (
+            <PassportForm
+              key={event.id}
+              eventId={event.id}
+              eventTitle={event.title}
+              eventDate={event.startsAt}
+              entry={passportEntry}
+              onSave={(entry) => {
+                dispatch(passportEntrySaved(entry));
+              }}
+              onClose={() => setPassportOpen(false)}
+            />
+          )}
         </View>
       ) : null}
     </ScrollView>

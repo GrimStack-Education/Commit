@@ -1,10 +1,21 @@
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ThemeMode } from '../theme/colors';
 
-// TODO(Бека): сохранение выбранной темы.
+const THEME_KEY = '@commit/theme';
+
+// Загрузка сохранённой темы.
 export async function loadThemeMode(): Promise<ThemeMode | null> {
-  throw new Error('not implemented');
+  const stored = await AsyncStorage.getItem(THEME_KEY);
+
+  if (stored === 'light' || stored === 'dark') {
+    return stored;
+  }
+
+  return null;
 }
 
+// Сохранение выбранной темы.
 export async function saveThemeMode(mode: ThemeMode): Promise<void> {
-  throw new Error('not implemented');
+  await AsyncStorage.setItem(THEME_KEY, mode);
 }

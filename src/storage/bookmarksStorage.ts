@@ -1,19 +1,51 @@
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Bookmark } from '../types';
 
-// TODO(Бека): хранение закладок и отметок «Пойду» в AsyncStorage.
+const BOOKMARKS_KEY = '@commit/bookmarks';
+const GOING_EVENTS_KEY = '@commit/going-events';
+
+// Чтение массива из локального хранилища.
+async function loadArray<T>(key: string): Promise<T[]> {
+  const stored = await AsyncStorage.getItem(key);
+
+  if (!stored) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(stored);
+
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Сохранение закладок.
 export async function loadBookmarks(): Promise<Bookmark[]> {
-  throw new Error('not implemented');
+  return loadArray<Bookmark>(BOOKMARKS_KEY);
 }
 
-export async function saveBookmarks(bookmarks: Bookmark[]): Promise<void> {
-  throw new Error('not implemented');
+export async function saveBookmarks(
+  bookmarks: Bookmark[],
+): Promise<void> {
+  await AsyncStorage.setItem(
+    BOOKMARKS_KEY,
+    JSON.stringify(bookmarks),
+  );
 }
 
-/** id событий с отметкой «Пойду». */
+// Хранение отметок «Пойду».
 export async function loadGoingEventIds(): Promise<string[]> {
-  throw new Error('not implemented');
+  return loadArray<string>(GOING_EVENTS_KEY);
 }
 
-export async function saveGoingEventIds(eventIds: string[]): Promise<void> {
-  throw new Error('not implemented');
+export async function saveGoingEventIds(
+  eventIds: string[],
+): Promise<void> {
+  await AsyncStorage.setItem(
+    GOING_EVENTS_KEY,
+    JSON.stringify(eventIds),
+  );
 }
