@@ -203,15 +203,6 @@ export function ProfileScreen() {
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text
-              style={[
-                styles.title,
-                { color: colors.text },
-              ]}
-            >
-              Профиль
-            </Text>
-
             {/* Статистика пользователя */}
             <View style={styles.statsRow}>
               {stats.map((stat) => (
@@ -310,7 +301,7 @@ export function ProfileScreen() {
                   setMode(enabled ? 'dark' : 'light');
                 }}
                 trackColor={{
-                  false: colors.border,
+                  false: colors.textMuted,
                   true: colors.accent,
                 }}
                 thumbColor="#FFFFFF"
@@ -377,10 +368,6 @@ const styles = StyleSheet.create({
   header: {
     gap: 6,
     marginBottom: 4,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
   },
   card: {
     borderWidth: 1,
