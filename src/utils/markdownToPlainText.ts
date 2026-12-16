@@ -11,12 +11,12 @@ const LINK_DEFINITION = /^\s{0,3}\[([^\]^][^\]]*)\]:\s+<?(?:https?:\/\/|\/|#)/;
 const LITERAL = /\\([!-/:-@[-`{-~])|(`+)(.*?[^`])\2(?!`)/g;
 
 // Подстановки на месте спрятанных фрагментов: символ из частной области Unicode в статьях не встречается.
-const PLACEHOLDER = /(\d+)/g;
+const PLACEHOLDER = /\uE000(\d+)\uE000/g;
 
 // Убирает разметку из строки вне блока кода.
 function cleanLine(line: string, linkLabels: Set<string>): string {
   const literals: string[] = [];
-  const hide = (value: string) => `${literals.push(value) - 1}`;
+  const hide = (value: string) => `\uE000${literals.push(value) - 1}\uE000`;
 
   return (
     line
