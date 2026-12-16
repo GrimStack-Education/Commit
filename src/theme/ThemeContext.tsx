@@ -1,5 +1,6 @@
 
 import * as SystemUI from 'expo-system-ui';
+import { Appearance } from 'react-native';
 import {
   createContext,
   useCallback,
@@ -78,6 +79,14 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }),
     [mode, restored, setMode],
   );
+
+  // Alert и клавиатуру рисует система: без этого они берут тему телефона, а не приложения.
+  // До восстановления не вызываем, чтобы не переключать окна дважды.
+  useEffect(() => {
+    if (restored) {
+      Appearance.setColorScheme(mode);
+    }
+  }, [mode, restored]);
 
   // Обновление фона системного окна Android.
   useEffect(() => {
