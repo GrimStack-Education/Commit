@@ -125,6 +125,86 @@ describe('Чтение полного текста статьи', () => {
   });
 });
 
+describe('Докачка копии при чтении', () => {
+  const withBookmark = () =>
+    makeStore({
+      bookmarks: { items: [bookmark], goingEventIds: [], tag: null },
+    });
+
+  test('сохраняет копию, если статья в закладках, а при добавлении она не скачалась', async () => {
+    mockedFetch.mockRejectedValueOnce(new Error('слабая сеть'));
+
+    const warning = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    const store = makeStore();
+    const unsubscribe = subscribeToPersistence(store);
+
+    try {
+      store.dispatch(bookmarkToggled(bookmark));
+
+      await waitFor(() => {
+        expect(warning).toHaveBeenCalled();
+      });
+
+      await store.dispatch(readArticleText(article.id)).unwrap();
+
+      expect(await loadArticleText(article.id)).toBe(ARTICLE_TEXT);
+    } finally {
+      unsubscribe();
+      warning.mockRestore();
+    }
+  });
+
+  test('не сохраняет копию статьи без закладки', async () => {
+    await makeStore().dispatch(readArticleText(article.id)).unwrap();
+
+    expect(await loadArticleText(article.id)).toBeNull();
+  });
+
+  test('не сохраняет копию, если закладку убрали во время загрузки', async () => {
+    let resolveFetch!: (text: string) => void;
+
+    mockedFetch.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        resolveFetch = resolve;
+      }),
+    );
+
+    const store = withBookmark();
+    const request = store.dispatch(readArticleText(article.id));
+
+    await waitFor(() => {
+      expect(mockedFetch).toHaveBeenCalled();
+    });
+
+    store.dispatch(bookmarkToggled(bookmark));
+    resolveFetch(ARTICLE_TEXT);
+    await request.unwrap();
+
+    expect(await loadArticleText(article.id)).toBeNull();
+  });
+
+  test('показывает текст, даже если копию сохранить не удалось', async () => {
+    jest
+      .mocked(AsyncStorage.setItem)
+      .mockRejectedValueOnce(new Error('нет места'));
+
+    const warning = jest
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+
+    const result = await withBookmark()
+      .dispatch(readArticleText(article.id))
+      .unwrap();
+
+    expect(result.text).toBe(ARTICLE_TEXT);
+    expect(warning).toHaveBeenCalled();
+    warning.mockRestore();
+  });
+});
+
 describe('Синхронизация офлайн-копий и закладок', () => {
   test('удаляет сохранённый текст при удалении закладки', async () => {
     const store = makeStore();

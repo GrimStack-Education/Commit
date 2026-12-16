@@ -1,5 +1,6 @@
 
 import * as SystemUI from 'expo-system-ui';
+import { Appearance } from 'react-native';
 import {
   createContext,
   useCallback,
@@ -18,6 +19,8 @@ import type { ThemeColors, ThemeMode } from './colors';
 export interface Theme {
   mode: ThemeMode;
   colors: ThemeColors;
+  /** false, пока сохранённая тема ещё читается: mode — только значение по умолчанию. */
+  restored: boolean;
   setMode: (mode: ThemeMode) => void;
 }
 
@@ -26,6 +29,7 @@ const ThemeContext = createContext<Theme | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // Тёмная тема используется по умолчанию.
   const [mode, setModeState] = useState<ThemeMode>('dark');
+  const [restored, setRestored] = useState(false);
   const hasUserSelection = useRef(false);
 
   // Восстановление темы при запуске приложения.
@@ -41,6 +45,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         console.warn('Не удалось восстановить тему:', error);
+      }
+
+      // И после ошибки чтения: иначе приложение не выйдет из загрузки.
+      if (active) {
+        setRestored(true);
       }
     }
 
@@ -65,15 +74,27 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => ({
       mode,
       colors: palette[mode],
+      restored,
       setMode,
     }),
-    [mode, setMode],
+    [mode, restored, setMode],
   );
 
-  // Обновление фона системного окна Android.
+  // Alert рисует система: без этого он берёт тему телефона. Клавиатура Android следует телефону всегда.
+  // До восстановления не вызываем, чтобы не переключать окна дважды.
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(theme.colors.background);
-  }, [theme.colors.background]);
+    if (restored) {
+      Appearance.setColorScheme(mode);
+    }
+  }, [mode, restored]);
+
+  // Обновление фона системного окна Android.
+  // Android запоминает цвет до следующего запуска, поэтому значение по умолчанию не пишем.
+  useEffect(() => {
+    if (restored) {
+      void SystemUI.setBackgroundColorAsync(theme.colors.background);
+    }
+  }, [theme.colors.background, restored]);
 
   return (
     <ThemeContext.Provider value={theme}>

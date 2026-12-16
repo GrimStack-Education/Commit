@@ -14,6 +14,17 @@ function ThemedStatusBar() {
   return <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />;
 }
 
+// Ждём и данные, и тему: иначе при светлой теме первые кадры рисуются тёмными.
+function AppContent({ storeReady }: { storeReady: boolean }) {
+  const { restored } = useTheme();
+
+  return storeReady && restored ? (
+    <RootNavigator />
+  ) : (
+    <ActivityIndicator style={{ flex: 1 }} />
+  );
+}
+
 export default function App() {
   const [ready, setReady] = useState(false);
 
@@ -39,11 +50,7 @@ export default function App() {
     <Provider store={store}>
       <SafeAreaProvider>
         <ThemeProvider>
-            {ready ? (
-              <RootNavigator />
-            ) : (
-              <ActivityIndicator style={{ flex: 1 }} />
-            )}
+          <AppContent storeReady={ready} />
           <ThemedStatusBar />
         </ThemeProvider>
       </SafeAreaProvider>

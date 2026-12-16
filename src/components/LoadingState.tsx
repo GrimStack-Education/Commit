@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 
 import { useTheme } from '../theme/ThemeContext';
 import { radius, spacing } from '../theme/tokens';
 
 const CARDS = 3;
 
-// Три скелетона в форме карточки статьи; пульсация непрозрачности на нативном драйвере.
+// ActivityIndicator прямо назван в ТЗ; скелетоны под ним держат форму будущих карточек.
 export function LoadingState() {
   const { colors } = useTheme();
   const [opacity] = useState(() => new Animated.Value(1));
@@ -26,6 +26,7 @@ export function LoadingState() {
 
   return (
     <View style={styles.root} accessibilityLabel="Загрузка" accessibilityState={{ busy: true }}>
+      <ActivityIndicator testID="loading-indicator" size="large" color={colors.accent} />
       {Array.from({ length: CARDS }, (_, index) => (
         <Animated.View
           key={index}

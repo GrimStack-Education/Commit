@@ -114,3 +114,20 @@ test('статья в закладках открывается без сети 
   expect(screen.getByText(saved.title)).toBeTruthy();
   expect(screen.getByText('В закладках')).toBeTruthy();
 });
+
+test('снятая без сети закладка не оставляет пустой экран', async () => {
+  const article = sampleArticles[0];
+  const store = await renderDetail({ kind: 'article', id: article.id }, false, [{ kind: 'article', article }]);
+
+  await fireEvent.press(screen.getByText('В закладках'));
+
+  expect(store.getState().bookmarks.items).toHaveLength(0);
+  expect(screen.getByText(article.title)).toBeTruthy();
+  expect(screen.getByText('В закладки')).toBeTruthy();
+});
+
+test('нажатия в форме паспорта не тратятся на закрытие клавиатуры', async () => {
+  await renderDetail({ kind: 'event', id: sampleEvents[0].id });
+
+  expect(screen.getByTestId('detail-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+});

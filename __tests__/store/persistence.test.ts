@@ -1,5 +1,8 @@
 import { fetchArticleText } from '../../src/services/articlesApi';
-import { loadArticleText } from '../../src/storage/articleTextStorage';
+import {
+  loadArticleText,
+  saveArticleText,
+} from '../../src/storage/articleTextStorage';
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { waitFor } from '@testing-library/react-native';
@@ -21,14 +24,17 @@ import {
   saveThemeMode,
 } from '../../src/storage/themeStorage';
 
-import { makeStore } from '../../src/store';
+import { initializeStore, makeStore, store as appStore } from '../../src/store';
 
 import {
   bookmarkToggled,
   goingToggled,
 } from '../../src/store/bookmarksSlice';
 
-import { passportRestored } from '../../src/store/passportSlice';
+import {
+  passportEntrySaved,
+  passportRestored,
+} from '../../src/store/passportSlice';
 
 import {
   restorePersistedState,
@@ -195,5 +201,103 @@ describe('Синхронизация Redux и AsyncStorage', () => {
     } finally {
       unsubscribe();
     }
+  });
+});
+
+describe('Сбой чтения при восстановлении', () => {
+  const originalGetItem = jest.mocked(AsyncStorage.getItem).getMockImplementation()!;
+  // Записи в моке завершаются микрозадачами: одной макрозадачи хватает на всю очередь.
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  const savedData: Record<string, string> = {
+    '@commit/bookmarks': JSON.stringify([bookmark]),
+    '@commit/going-events': JSON.stringify(['event-1']),
+    '@commit/passport': JSON.stringify([passportEntry]),
+  };
+
+  function failReading(failedKey: string) {
+    jest.mocked(AsyncStorage.getItem).mockImplementation((key, callback) =>
+      key === failedKey
+        ? Promise.reject(new Error('диск недоступен'))
+        : originalGetItem(key, callback),
+    );
+  }
+
+  let warning: jest.SpyInstance;
+
+  beforeEach(async () => {
+    warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    for (const [key, value] of Object.entries(savedData)) {
+      await AsyncStorage.setItem(key, value);
+    }
+  });
+
+  afterEach(() => {
+    jest.mocked(AsyncStorage.getItem).mockImplementation(originalGetItem);
+    warning.mockRestore();
+  });
+
+  test.each(Object.keys(savedData))(
+    'не перезаписывает %s, остальные ключи сохраняет',
+    async (failedKey) => {
+      failReading(failedKey);
+
+      const store = makeStore();
+      const failed = await restorePersistedState(store);
+      const unsubscribe = subscribeToPersistence(store, failed);
+
+      try {
+        store.dispatch(bookmarkToggled({ kind: 'article', article: { ...article, id: 2 } }));
+        store.dispatch(goingToggled('event-2'));
+        store.dispatch(passportEntrySaved({ ...passportEntry, id: 'passport-2', eventId: 'event-2' }));
+        await flush();
+
+        jest.mocked(AsyncStorage.getItem).mockImplementation(originalGetItem);
+
+        for (const [key, value] of Object.entries(savedData)) {
+          const stored = await AsyncStorage.getItem(key);
+
+          if (key === failedKey) {
+            expect(stored).toBe(value);
+          } else {
+            expect(stored).not.toBe(value);
+          }
+        }
+      } finally {
+        unsubscribe();
+      }
+    },
+  );
+
+  test('не удаляет офлайн-копии, если закладки не прочитаны', async () => {
+    await saveArticleText(article.id, 'Сохранённый ранее текст');
+    failReading('@commit/bookmarks');
+
+    const store = makeStore();
+    const failed = await restorePersistedState(store);
+    const unsubscribe = subscribeToPersistence(store, failed);
+
+    try {
+      store.dispatch(bookmarkToggled(bookmark));
+      store.dispatch(bookmarkToggled(bookmark));
+      await flush();
+
+      expect(await loadArticleText(article.id)).toBe('Сохранённый ранее текст');
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  // Проверяем именно связку в src/store/index.ts, через неё идёт приложение.
+  test('запуск приложения не стирает непрочитанные закладки', async () => {
+    failReading('@commit/bookmarks');
+    await initializeStore();
+
+    appStore.dispatch(bookmarkToggled({ kind: 'article', article: { ...article, id: 2 } }));
+    await flush();
+
+    jest.mocked(AsyncStorage.getItem).mockImplementation(originalGetItem);
+    expect(await loadBookmarks()).toEqual([bookmark]);
   });
 });

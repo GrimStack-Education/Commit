@@ -6,7 +6,7 @@ import {
   removeArticleText,
 } from '../storage/articleTextStorage';
 
-import type { Bookmark } from '../types';
+import type { Bookmark, PassportEntry } from '../types';
 
 import {
   loadBookmarks,
@@ -20,6 +20,8 @@ import {
   savePassport,
 } from '../storage/passportStorage';
 
+import { removePassportPhoto } from '../storage/passportPhotoStorage';
+
 import {
   bookmarksRestored,
   goingRestored,
@@ -30,6 +32,8 @@ import type { makeStore } from './index';
 
 type AppStore = ReturnType<typeof makeStore>;
 
+export type PersistedSlice = 'bookmarks' | 'goingEvents' | 'passport';
+
 // Получение ID статей, добавленных в закладки.
 function getArticleIds(bookmarks: Bookmark[]): number[] {
   return bookmarks.flatMap((bookmark) =>
@@ -39,10 +43,17 @@ function getArticleIds(bookmarks: Bookmark[]): number[] {
   );
 }
 
+function getPhotoUris(entries: PassportEntry[]): string[] {
+  return entries.flatMap((entry) => entry.photoUri ?? []);
+}
+
 // Восстановление данных при запуске приложения.
+// Возвращает слайсы, которые прочитать не удалось: их нужно передать в subscribeToPersistence.
 export async function restorePersistedState(
   store: AppStore,
-): Promise<void> {
+): Promise<ReadonlySet<PersistedSlice>> {
+  const unreadSlices = new Set<PersistedSlice>();
+
   const [bookmarks, goingEvents, passport] =
     await Promise.allSettled([
       loadBookmarks(),
@@ -53,30 +64,53 @@ export async function restorePersistedState(
   if (bookmarks.status === 'fulfilled') {
     store.dispatch(bookmarksRestored(bookmarks.value));
   } else {
+    unreadSlices.add('bookmarks');
     console.warn('Не удалось восстановить закладки:', bookmarks.reason);
   }
 
   if (goingEvents.status === 'fulfilled') {
     store.dispatch(goingRestored(goingEvents.value));
   } else {
+    unreadSlices.add('goingEvents');
     console.warn('Не удалось восстановить отметки:', goingEvents.reason);
   }
 
   if (passport.status === 'fulfilled') {
     store.dispatch(passportRestored(passport.value));
   } else {
+    unreadSlices.add('passport');
     console.warn('Не удалось восстановить паспорт:', passport.reason);
   }
+
+  return unreadSlices;
 }
 
 // Автоматическое сохранение при изменении Redux Store.
 export function subscribeToPersistence(
   store: AppStore,
+  unreadSlices: ReadonlySet<PersistedSlice> = new Set(),
 ): () => void {
   let previousState = store.getState();
   let pendingWrite = Promise.resolve();
 
   const articleTasks = new Map<number, Promise<void>>();
+
+  // Фото, на которые ссылается паспорт в хранилище.
+  let storedPhotos = getPhotoUris(previousState.passport.entries);
+
+  // Файлы удаляем только после записи паспорта: иначе при её сбое
+  // сохранённая запись осталась бы без фото.
+  async function writePassport(entries: PassportEntry[]): Promise<void> {
+    await savePassport(entries);
+
+    const usedPhotos = getPhotoUris(entries);
+
+    storedPhotos
+      .filter((uri) => !usedPhotos.includes(uri))
+      .forEach(removePassportPhoto);
+
+    storedPhotos = usedPhotos;
+  }
 
   // Последовательное выполнение операций для одной статьи.
   function enqueueArticleTask(
@@ -149,9 +183,12 @@ export function subscribeToPersistence(
       currentState.bookmarks.items !==
       previousState.bookmarks.items
     ) {
-      writes.push(() =>
-        saveBookmarks(currentState.bookmarks.items),
-      );
+      // В памяти не весь список: запись стёрла бы то, что не удалось прочитать.
+      if (!unreadSlices.has('bookmarks')) {
+        writes.push(() =>
+          saveBookmarks(currentState.bookmarks.items),
+        );
+      }
 
       const previousIds = new Set(
         getArticleIds(previousState.bookmarks.items),
@@ -168,9 +205,10 @@ export function subscribeToPersistence(
         }
       }
 
-      // Удаляем тексты удалённых закладок.
+      // Удаляем тексты удалённых закладок. Если закладки не прочитаны,
+      // копия может принадлежать сохранённой закладке, поэтому оставляем её.
       for (const articleId of previousIds) {
-        if (!currentIds.has(articleId)) {
+        if (!currentIds.has(articleId) && !unreadSlices.has('bookmarks')) {
           enqueueArticleTask(articleId, () =>
             removeArticleText(articleId),
           );
@@ -181,7 +219,8 @@ export function subscribeToPersistence(
     // Проверяем изменение отметок «Пойду».
     if (
       currentState.bookmarks.goingEventIds !==
-      previousState.bookmarks.goingEventIds
+        previousState.bookmarks.goingEventIds &&
+      !unreadSlices.has('goingEvents')
     ) {
       writes.push(() =>
         saveGoingEventIds(
@@ -193,10 +232,11 @@ export function subscribeToPersistence(
     // Проверяем изменение паспорта митапов.
     if (
       currentState.passport.entries !==
-      previousState.passport.entries
+        previousState.passport.entries &&
+      !unreadSlices.has('passport')
     ) {
       writes.push(() =>
-        savePassport(currentState.passport.entries),
+        writePassport(currentState.passport.entries),
       );
     }
 

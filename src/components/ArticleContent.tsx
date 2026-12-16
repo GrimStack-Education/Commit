@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useAppDispatch } from '../store/hooks';
 import { readArticleText } from '../store/articleTextThunk';
+import { markdownToPlainText } from '../utils/markdownToPlainText';
 
 interface ArticleContentProps {
   articleId: number;
@@ -168,7 +169,7 @@ export function ArticleContent({
               { color: colors.text },
             ]}
           >
-            {text}
+            {markdownToPlainText(text ?? '')}
           </Text>
         </>
       )}
