@@ -13,6 +13,10 @@ const LITERAL = /\\([!-/:-@[-`{-~])|(`+)(.*?[^`])\2(?!`)/g;
 // Подстановки на месте спрятанных фрагментов: символ из частной области Unicode в статьях не встречается.
 const PLACEHOLDER = /\uE000(\d+)\uE000/g;
 
+const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+// Одним проходом: «&amp;lt;» должно стать «&lt;», а не «<».
+const ENTITY = /&(nbsp|amp|lt|gt|quot|#39);/g;
+
 // Убирает разметку из строки вне блока кода.
 function cleanLine(line: string, linkLabels: Set<string>): string {
   const literals: string[] = [];
@@ -44,6 +48,7 @@ function cleanLine(line: string, linkLabels: Set<string>): string {
       .replace(/(^|[^\wА-Яа-яЁё])__(?=\S)(.*?\S)__(?![\wА-Яа-яЁё])/g, '$1$2')
       .replace(/(^|[^\wА-Яа-яЁё*])\*([^\s*](?:[^*]*[^\s*])?)\*(?![\wА-Яа-яЁё*])/g, '$1$2')
       .replace(/(^|[^\wА-Яа-яЁё])_([^\s_](?:.*?[^\s_])?)_(?![\wА-Яа-яЁё])/g, '$1$2')
+      .replace(ENTITY, (_match, name: string) => ENTITIES[name])
       .replace(PLACEHOLDER, (_match, index: string) => literals[Number(index)])
       .trimEnd()
   );

@@ -47,3 +47,8 @@ test('понимает ограждение ~~~, переносы Windows и н�
 test('не оставляет пустот на месте убранных строк', () => {
   expect(markdownToPlainText('![a](b)\n\nодин\n\n![c](d)\n\n\n{% raw %}\n\nдва\n\n![e](f)\n')).toBe('один\n\nдва');
 });
+
+test('HTML-сущности заменяются символами, а в коде остаются как есть', () => {
+  expect(markdownToPlainText('A&nbsp;&amp;&nbsp;B &lt;T&gt; &quot;x&quot; &#39;y&#39; &amp;lt;')).toBe('A & B <T> "x" \'y\' &lt;');
+  expect(markdownToPlainText('`&amp;`\n```\n&nbsp;\n```')).toBe('&amp;\n&nbsp;');
+});
