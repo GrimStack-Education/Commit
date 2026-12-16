@@ -80,7 +80,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     [mode, restored, setMode],
   );
 
-  // Alert и клавиатуру рисует система: без этого они берут тему телефона, а не приложения.
+  // Alert рисует система: без этого он берёт тему телефона. Клавиатура Android следует телефону всегда.
   // До восстановления не вызываем, чтобы не переключать окна дважды.
   useEffect(() => {
     if (restored) {
@@ -89,9 +89,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [mode, restored]);
 
   // Обновление фона системного окна Android.
+  // Android запоминает цвет до следующего запуска, поэтому значение по умолчанию не пишем.
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(theme.colors.background);
-  }, [theme.colors.background]);
+    if (restored) {
+      void SystemUI.setBackgroundColorAsync(theme.colors.background);
+    }
+  }, [theme.colors.background, restored]);
 
   return (
     <ThemeContext.Provider value={theme}>
