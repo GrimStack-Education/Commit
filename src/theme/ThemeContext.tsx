@@ -18,6 +18,8 @@ import type { ThemeColors, ThemeMode } from './colors';
 export interface Theme {
   mode: ThemeMode;
   colors: ThemeColors;
+  /** false, пока сохранённая тема ещё читается: mode — только значение по умолчанию. */
+  restored: boolean;
   setMode: (mode: ThemeMode) => void;
 }
 
@@ -26,6 +28,7 @@ const ThemeContext = createContext<Theme | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   // Тёмная тема используется по умолчанию.
   const [mode, setModeState] = useState<ThemeMode>('dark');
+  const [restored, setRestored] = useState(false);
   const hasUserSelection = useRef(false);
 
   // Восстановление темы при запуске приложения.
@@ -41,6 +44,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         }
       } catch (error) {
         console.warn('Не удалось восстановить тему:', error);
+      }
+
+      // И после ошибки чтения: иначе приложение не выйдет из загрузки.
+      if (active) {
+        setRestored(true);
       }
     }
 
@@ -65,9 +73,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     () => ({
       mode,
       colors: palette[mode],
+      restored,
       setMode,
     }),
-    [mode, setMode],
+    [mode, restored, setMode],
   );
 
   // Обновление фона системного окна Android.
