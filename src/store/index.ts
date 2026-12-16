@@ -32,8 +32,8 @@ export const store = makeStore();
 let initialization: Promise<void> | undefined;
 
 export function initializeStore(): Promise<void> {
-  initialization ??= restorePersistedState(store).then(() => {
-    subscribeToPersistence(store);
+  initialization ??= restorePersistedState(store).then((unreadSlices) => {
+    subscribeToPersistence(store, unreadSlices);
   });
 
   return initialization;
