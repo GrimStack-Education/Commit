@@ -12,7 +12,7 @@ test.each([
   ['картинка-ссылка', '[![значок](https://img.shields.io/x)](https://expo.dev)', ''],
   ['liquid-теги Dev.to', '{% embed https://github.com/expo/expo %}\n{% details Ещё %}\nвнутри\n{% enddetails %}', 'внутри'],
   ['цитата и список', '> цитата\n\n- один\n* два\n1. три', 'цитата\n\n• один\n• два\n1. три'],
-  ['разделители и таблица', 'а\n\n---\n\n| x | y |\n|---|:--:|\n| 1 | 2 |', 'а\n\n| x | y |\n| 1 | 2 |'],
+  ['разделители и таблица', 'а\n\n---\n\n| x | y |\n|---|:--:|\n| 1 | 2 |', 'а\n\nx · y\n1 · 2'],
   ['служебный блок в начале', '---\ntitle: Статья\npublished: true\n---\nТекст', 'Текст'],
 ])('убирает разметку: %s', (_name, markdown, expected) => {
   expect(markdownToPlainText(markdown)).toBe(expected);
@@ -51,4 +51,14 @@ test('не оставляет пустот на месте убранных ст
 test('HTML-сущности заменяются символами, а в коде остаются как есть', () => {
   expect(markdownToPlainText('A&nbsp;&amp;&nbsp;B &lt;T&gt; &quot;x&quot; &#39;y&#39; &amp;lt;')).toBe('A & B <T> "x" \'y\' &lt;');
   expect(markdownToPlainText('`&amp;`\n```\n&nbsp;\n```')).toBe('&amp;\n&nbsp;');
+});
+
+test('HTML-теги убираются, а в коде и в обобщениях типов остаются', () => {
+  expect(markdownToPlainText('<center><b>Важно</b></center>\n<img src="a.png" />\nArray<string> и `<b>`')).toBe(
+    'Важно\nArray<string> и <b>',
+  );
+});
+
+test('строки таблицы читаются без вертикальных черт', () => {
+  expect(markdownToPlainText('| | p50 | p95 |\n|---|---:|---:|\n| API | 12 ms | 40 ms |')).toBe('p50 · p95\nAPI · 12 ms · 40 ms');
 });

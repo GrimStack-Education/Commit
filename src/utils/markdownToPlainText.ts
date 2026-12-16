@@ -17,6 +17,12 @@ const ENTITIES: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>'
 // Одним проходом: «&amp;lt;» должно стать «&lt;», а не «<».
 const ENTITY = /&(nbsp|amp|lt|gt|quot|#39);/g;
 
+// Только известные теги: «Array<string>» в тексте — не разметка.
+const HTML_TAG = /<\/?(?:a|b|i|u|s|p|br|hr|em|strong|center|div|span|sub|sup|small|big|mark|kbd|img|h[1-6]|ul|ol|li|table|thead|tbody|tr|td|th|details|summary|blockquote|figure|figcaption|iframe|video|source)(?:\s[^<>]*)?\/?>/gi;
+
+// Строка таблицы: начинается и кончается вертикальной чертой.
+const TABLE_ROW = /^\s*\|(.*)\|\s*$/;
+
 // Убирает разметку из строки вне блока кода.
 function cleanLine(line: string, linkLabels: Set<string>): string {
   const literals: string[] = [];
@@ -36,10 +42,14 @@ function cleanLine(line: string, linkLabels: Set<string>): string {
         linkLabels.has((reference || label).toLowerCase()) ? label : match,
       )
       .replace(/<((?:https?:\/\/|mailto:)[^>\s]+)>/g, '$1')
+      .replace(HTML_TAG, '')
       .replace(/^\s{0,3}(?:>\s?)+/, '')
       // Разделители и черта под шапкой таблицы.
       .replace(/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/, '')
       .replace(/^\s*\|?(?:\s*:?-+:?\s*\|)+(?:\s*:?-+:?)?\s*$/, '')
+      .replace(TABLE_ROW, (_match, row: string) =>
+        row.split('|').map((cell) => cell.trim()).filter(Boolean).join(' · '),
+      )
       .replace(/^\s{0,3}#{1,6}(?:\s+|$)(.*?)(?:\s+#+)?\s*$/, '$1')
       .replace(/^(\s*)[-*+]\s+/, '$1• ')
       .replace(/\*\*(?=\S)(.*?\S)\*\*/g, '$1')
