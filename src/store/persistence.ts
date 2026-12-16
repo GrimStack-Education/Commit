@@ -6,7 +6,7 @@ import {
   removeArticleText,
 } from '../storage/articleTextStorage';
 
-import type { Bookmark } from '../types';
+import type { Bookmark, PassportEntry } from '../types';
 
 import {
   loadBookmarks,
@@ -19,6 +19,8 @@ import {
   loadPassport,
   savePassport,
 } from '../storage/passportStorage';
+
+import { removePassportPhoto } from '../storage/passportPhotoStorage';
 
 import {
   bookmarksRestored,
@@ -39,6 +41,10 @@ function getArticleIds(bookmarks: Bookmark[]): number[] {
       ? [bookmark.article.id]
       : [],
   );
+}
+
+function getPhotoUris(entries: PassportEntry[]): string[] {
+  return entries.flatMap((entry) => entry.photoUri ?? []);
 }
 
 // Восстановление данных при запуске приложения.
@@ -88,6 +94,23 @@ export function subscribeToPersistence(
   let pendingWrite = Promise.resolve();
 
   const articleTasks = new Map<number, Promise<void>>();
+
+  // Фото, на которые ссылается паспорт в хранилище.
+  let storedPhotos = getPhotoUris(previousState.passport.entries);
+
+  // Файлы удаляем только после записи паспорта: иначе при её сбое
+  // сохранённая запись осталась бы без фото.
+  async function writePassport(entries: PassportEntry[]): Promise<void> {
+    await savePassport(entries);
+
+    const usedPhotos = getPhotoUris(entries);
+
+    storedPhotos
+      .filter((uri) => !usedPhotos.includes(uri))
+      .forEach(removePassportPhoto);
+
+    storedPhotos = usedPhotos;
+  }
 
   // Последовательное выполнение операций для одной статьи.
   function enqueueArticleTask(
@@ -213,7 +236,7 @@ export function subscribeToPersistence(
       !unreadSlices.has('passport')
     ) {
       writes.push(() =>
-        savePassport(currentState.passport.entries),
+        writePassport(currentState.passport.entries),
       );
     }
 
