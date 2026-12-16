@@ -69,14 +69,17 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const saved = useAppSelector((state) => selectBookmark(state, params));
   const going = useAppSelector((state) => params.kind === 'event' && selectIsGoing(state, params.id));
   const bookmarked = saved !== undefined;
+  // Копия на момент открытия: без сети снятая закладка иначе оставила бы пустой экран.
+  const [openedWith] = useState(saved);
+  const fallback = saved ?? openedWith;
 
   // Сначала то, что загрузила лента; без сети — копия из закладки.
   const article = useAppSelector((state) =>
     params.kind === 'article' ? state.articles.items.find((item) => item.id === params.id) : undefined,
-  ) ?? (saved?.kind === 'article' ? saved.article : undefined);
+  ) ?? (fallback?.kind === 'article' ? fallback.article : undefined);
   const event = useAppSelector((state) =>
     params.kind === 'event' ? state.events.items.find((item) => item.id === params.id) : undefined,
-  ) ?? (saved?.kind === 'event' ? saved.event : undefined);
+  ) ?? (fallback?.kind === 'event' ? fallback.event : undefined);
 
   const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
   const eventUrl = event?.url ?? null;
@@ -91,7 +94,13 @@ export function DetailScreen({ route }: DetailScreenProps) {
   }
 
   return (
-    <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={content}>
+    // Форма паспорта вложена в этот список: без handled первое нажатие в ней только прячет клавиатуру.
+    <ScrollView
+      testID="detail-scroll"
+      keyboardShouldPersistTaps="handled"
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={content}
+    >
       {article ? (
         <>
           {article.coverImage ? (
