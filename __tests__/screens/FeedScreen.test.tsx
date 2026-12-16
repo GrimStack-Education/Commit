@@ -103,3 +103,10 @@ test('смена тега без сети — ошибка, а не статьи
   expect(await screen.findByText('Нет соединения с сервером')).toBeTruthy();
   expect(screen.queryByText(withoutAi!.title)).toBeNull();
 });
+
+test('пока лента грузится, виден ActivityIndicator', async () => {
+  fetchArticlesMock.mockReturnValue(new Promise(() => {}));
+  await renderFeed();
+
+  expect(screen.getByTestId('loading-indicator')).toBeTruthy();
+});
