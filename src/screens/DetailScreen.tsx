@@ -69,17 +69,18 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const saved = useAppSelector((state) => selectBookmark(state, params));
   const going = useAppSelector((state) => params.kind === 'event' && selectIsGoing(state, params.id));
   const bookmarked = saved !== undefined;
-  // Копия на момент открытия: без сети снятая закладка иначе оставила бы пустой экран.
-  const [openedWith] = useState(saved);
-  const fallback = saved ?? openedWith;
 
   // Сначала то, что загрузила лента; без сети — копия из закладки.
-  const article = useAppSelector((state) =>
+  const currentArticle = useAppSelector((state) =>
     params.kind === 'article' ? state.articles.items.find((item) => item.id === params.id) : undefined,
-  ) ?? (fallback?.kind === 'article' ? fallback.article : undefined);
-  const event = useAppSelector((state) =>
+  ) ?? (saved?.kind === 'article' ? saved.article : undefined);
+  const currentEvent = useAppSelector((state) =>
     params.kind === 'event' ? state.events.items.find((item) => item.id === params.id) : undefined,
-  ) ?? (fallback?.kind === 'event' ? fallback.event : undefined);
+  ) ?? (saved?.kind === 'event' ? saved.event : undefined);
+  // Копия на момент открытия: лента могла обновиться без этого материала, а закладку могли снять без сети.
+  const [opened] = useState({ article: currentArticle, event: currentEvent });
+  const article = currentArticle ?? opened.article;
+  const event = currentEvent ?? opened.event;
 
   const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
   const eventUrl = event?.url ?? null;
