@@ -1,29 +1,28 @@
 import type { Article, FeedTag } from '../types';
 import { getJson } from './http';
 
-export const DEV_TO_API_URL = 'https://dev.to/api';
+const DEV_TO_API_URL = 'https://dev.to/api';
 
-/** Поля Dev.to, которые нам нужны. В списке tag_list — массив, в одной статье — строка, а массив лежит в tags. */
+/** Поля Dev.to, которые нам нужны. */
 interface DevToArticle {
   id: number;
   title: string;
   description: string;
   cover_image: string | null;
+  tag_list: string[];
   user: { name: string };
   published_at: string;
   reading_time_minutes: number;
   url: string;
 }
-type DevToListItem = DevToArticle & { tag_list: string[] };
-type DevToFullArticle = DevToArticle & { tags: string[]; body_markdown: string };
 
-function toArticle(raw: DevToArticle, tags: string[]): Article {
+function toArticle(raw: DevToArticle): Article {
   return {
     id: raw.id,
     title: raw.title,
     description: raw.description,
     coverImage: raw.cover_image,
-    tags,
+    tags: raw.tag_list,
     author: raw.user.name,
     publishedAt: raw.published_at,
     readingTimeMinutes: raw.reading_time_minutes,
@@ -33,18 +32,12 @@ function toArticle(raw: DevToArticle, tags: string[]): Article {
 
 export async function fetchArticles(tag: FeedTag | null): Promise<Article[]> {
   const query = tag ? `&tag=${tag}` : '';
-  const list = await getJson<DevToListItem[]>(`${DEV_TO_API_URL}/articles?per_page=20${query}`);
-  return list.map((raw) => toArticle(raw, raw.tag_list));
-}
-
-const fetchFull = (id: number) => getJson<DevToFullArticle>(`${DEV_TO_API_URL}/articles/${id}`);
-
-export async function fetchArticleById(id: number): Promise<Article> {
-  const raw = await fetchFull(id);
-  return toArticle(raw, raw.tags);
+  const list = await getJson<DevToArticle[]>(`${DEV_TO_API_URL}/articles?per_page=20${query}`);
+  return list.map((raw) => toArticle(raw));
 }
 
 /** Полный текст статьи для чтения без сети. */
 export async function fetchArticleText(id: number): Promise<string> {
-  return (await fetchFull(id)).body_markdown;
+  const raw = await getJson<{ body_markdown: string }>(`${DEV_TO_API_URL}/articles/${id}`);
+  return raw.body_markdown;
 }

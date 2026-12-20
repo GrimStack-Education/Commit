@@ -8,7 +8,7 @@ export async function getJson<T>(url: string): Promise<T> {
   let body: string;
   try {
     response = await fetch(url, { signal: controller.signal });
-    body = await response.text()
+    body = await response.text();
   } catch {
     throw new Error(
       controller.signal.aborted
