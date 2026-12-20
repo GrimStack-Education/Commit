@@ -127,3 +127,18 @@ test('поздний ответ на «Повторить» не перезап�
   expect(screen.queryByText(withoutAi!.title)).toBeNull();
   expect(screen.getByText(withAi!.title)).toBeTruthy();
 });
+
+test('поздний сбой первой загрузки событий не прячет уже обновлённый список', async () => {
+  let failFirst: (error: Error) => void = () => undefined;
+  fetchEventsMock.mockReturnValueOnce(new Promise((_resolve, reject) => { failFirst = reject; }));
+  await renderFeed();
+  await fireEvent.press(screen.getByText('События'));
+
+  // Первый запрос ещё висит, пользователь тянет список вниз.
+  await act(async () => screen.getByTestId('feed-list').props.refreshControl.props.onRefresh());
+  expect(screen.getByText(sampleEvents[0].title)).toBeTruthy();
+  await act(async () => failFirst(new Error('Сервер не ответил за 10 секунд')));
+
+  expect(screen.queryByText('Сервер не ответил за 10 секунд')).toBeNull();
+  expect(screen.getByText(sampleEvents[0].title)).toBeTruthy();
+});
