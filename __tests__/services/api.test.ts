@@ -5,8 +5,7 @@ import { event } from '../../test-fixtures/fixtures';
 const fetchMock = jest.fn();
 globalThis.fetch = fetchMock;
 
-const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
-
+const ok = (body: unknown) => ({ ok: true, status: 200, text: async () => JSON.stringify(body) });
 // Поля так, как их отдаёт Dev.to (проверено 14.12.2026).
 const devToBase = {
   id: 7,
@@ -80,8 +79,8 @@ describe('eventsApi', () => {
 });
 
 describe('ошибки сети', () => {
-  test('ответ не 2xx — ошибка с кодом', async () => {
-    fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
+    test('ответ не 2xx — ошибка с кодом', async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 503, text: async () => '' });
     await expect(fetchEvents()).rejects.toThrow('Сервер ответил ошибкой 503');
   });
 
@@ -102,5 +101,26 @@ describe('ошибки сети', () => {
     await jest.advanceTimersByTimeAsync(10_000);
     await pending;
     jest.useRealTimers();
+  });
+
+  test('ответ начался, но тело зависло — тоже таймаут', async () => {
+    jest.useFakeTimers();
+    fetchMock.mockImplementation(async (_url: string, init: { signal: AbortSignal }) => ({
+      ok: true,
+      status: 200,
+      text: () =>
+        new Promise((_resolve, reject) =>
+          init.signal.addEventListener('abort', () => reject(new Error('Aborted'))),
+        ),
+    }));
+    const pending = expect(fetchEvents()).rejects.toThrow('Сервер не ответил за 10 секунд');
+    await jest.advanceTimersByTimeAsync(10_000);
+    await pending;
+    jest.useRealTimers();
+  });
+
+  test('вместо JSON пришло другое — понятное сообщение', async () => {
+    fetchMock.mockResolvedValue({ ok: true, status: 200, text: async () => '<html>' });
+    await expect(fetchEvents()).rejects.toThrow('Сервер прислал непонятный ответ');
   });
 });
