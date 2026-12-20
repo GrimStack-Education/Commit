@@ -51,6 +51,15 @@ describe('eventsSlice', () => {
     expect(store.getState().events).toEqual({ items: [event], status: 'succeeded', error: null });
   });
 
+  test('прошедшие события уходят в конец списка', async () => {
+    const past = { ...event, id: 'past', startsAt: '2020-01-01T10:00:00.000Z' };
+    const future = { ...event, id: 'future', startsAt: '2100-01-01T10:00:00.000Z' };
+    fetchEventsMock.mockResolvedValue([past, future]);
+    const store = makeStore();
+    await store.dispatch(loadEvents());
+    expect(store.getState().events.items).toEqual([future, past]);
+  });
+
   test('selectVisibleEvents фильтрует по выбранному тегу', async () => {
     const aiEvent = { ...event, id: 'e2', tags: ['ai'] };
     fetchEventsMock.mockResolvedValue([event, aiEvent]);
