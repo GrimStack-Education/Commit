@@ -46,6 +46,14 @@ test('событие показывает заголовок и кнопки', a
   expect(screen.getByText('В паспорт')).toBeTruthy();
 });
 
+test('событие показывает время начала', async () => {
+  const startsAt = new Date(2100, 0, 10, 9, 5).toISOString();
+  const event = { ...sampleEvents[0], startsAt };
+  await renderDetail({ kind: 'event', id: event.id }, false, [{ kind: 'event', event }]);
+
+  expect(screen.getByText(`09:05 · ${event.city} · ${event.place}`)).toBeTruthy();
+});
+
 test('у прошедшего события нет кнопки «Пойду», остаётся «В паспорт»', async () => {
   const past = sampleEvents.find((event) => event.id === 'e4');
   if (!past) throw new Error('в примерах нет прошедшего события e4');

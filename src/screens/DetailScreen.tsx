@@ -30,6 +30,12 @@ function openLink(url: string) {
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
+// Время по часам телефона, как и дата рядом.
+function formatTime(startsAt: string): string {
+  const date = new Date(startsAt);
+  return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':');
+}
+
 interface ActionButtonProps {
   label: string;
   onPress: () => void;
@@ -154,7 +160,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
           </View>
           <Text style={[styles.title, { color: colors.text }]}>{event.title}</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>
-            {event.city} · {event.place}
+            {formatTime(event.startsAt)} · {event.city} · {event.place}
           </Text>
           <Text style={[styles.text, { color: colors.text }]}>{event.description}</Text>
           <View style={styles.actions}>
