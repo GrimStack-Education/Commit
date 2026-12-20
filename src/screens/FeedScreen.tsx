@@ -1,7 +1,7 @@
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import type { CompositeScreenProps } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { ArticleCard } from '../components/ArticleCard';
@@ -50,11 +50,20 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
     [bookmarks],
   );
 
-  // Новый тег — новый запрос к Dev.to; прошлый отменяем, чтобы поздний ответ не перезаписал свежий.
-  useEffect(() => {
+  // Все запросы статей (смена тега, свайп, «Повторить») идут через эту функцию:
+  // прошлый отменяем, чтобы поздний ответ не перезаписал свежий.
+  const articlesRequest = useRef<{ abort: () => void } | null>(null);
+  const requestArticles = useCallback(() => {
+    articlesRequest.current?.abort();
     const request = dispatch(loadArticles(tag));
-    return () => request.abort();
+    articlesRequest.current = request;
+    return request;
   }, [dispatch, tag]);
+
+  useEffect(() => {
+    void requestArticles();
+    return () => articlesRequest.current?.abort();
+  }, [requestArticles]);
 
   useEffect(() => {
     const request = dispatch(loadEvents());
@@ -62,7 +71,7 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
   }, [dispatch]);
 
   const current = kind === 'article' ? articles : events;
-  const reload = () => (kind === 'article' ? dispatch(loadArticles(tag)) : dispatch(loadEvents()));
+  const reload = () => (kind === 'article' ? requestArticles() : dispatch(loadEvents()));
 
   const refresh = async () => {
     setRefreshing(true);

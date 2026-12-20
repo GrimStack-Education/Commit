@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
 import { Provider } from 'react-redux';
 
@@ -109,4 +109,21 @@ test('пока лента грузится, виден ActivityIndicator', async
   await renderFeed();
 
   expect(screen.getByTestId('loading-indicator')).toBeTruthy();
+});
+
+test('поздний ответ на «Повторить» не перезаписывает статьи нового тега', async () => {
+  let finishRetry: (articles: typeof sampleArticles) => void = () => undefined;
+  fetchArticlesMock
+    .mockRejectedValueOnce(new Error('Нет соединения с сервером'))
+    .mockReturnValueOnce(new Promise((resolve) => { finishRetry = resolve; }));
+  const { store } = await renderFeed();
+
+  await fireEvent.press(await screen.findByText('Повторить'));
+  await fireEvent.press(screen.getAllByText('#ai')[0]);
+  expect(await screen.findByText(withAi!.title)).toBeTruthy();
+  await act(async () => finishRetry([withoutAi!]));
+
+  expect(store.getState().articles.status).toBe('succeeded');
+  expect(screen.queryByText(withoutAi!.title)).toBeNull();
+  expect(screen.getByText(withAi!.title)).toBeTruthy();
 });
