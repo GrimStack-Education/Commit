@@ -65,13 +65,22 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
     return () => articlesRequest.current?.abort();
   }, [requestArticles]);
 
-  useEffect(() => {
+  // С событиями так же: поздний сбой первого запроса иначе закрыл бы ошибкой уже обновлённый список.
+  const eventsRequest = useRef<{ abort: () => void } | null>(null);
+  const requestEvents = useCallback(() => {
+    eventsRequest.current?.abort();
     const request = dispatch(loadEvents());
-    return () => request.abort();
+    eventsRequest.current = request;
+    return request;
   }, [dispatch]);
 
+  useEffect(() => {
+    void requestEvents();
+    return () => eventsRequest.current?.abort();
+  }, [requestEvents]);
+
   const current = kind === 'article' ? articles : events;
-  const reload = () => (kind === 'article' ? requestArticles() : dispatch(loadEvents()));
+  const reload = () => (kind === 'article' ? requestArticles() : requestEvents());
 
   const refresh = async () => {
     setRefreshing(true);
@@ -125,6 +134,7 @@ export function FeedScreen({ navigation }: FeedScreenProps) {
       </View>
       <TagChips selected={tag} onSelect={(next) => dispatch(tagSelected(next))} />
       <FlatList
+        testID="feed-list"
         // При свайпе список остаётся на месте, при первой загрузке и смене тега — индикатор.
         // Ошибка закрывает список: иначе под новым тегом остались бы статьи прошлого и сбой был бы не виден.
         data={(current.status === 'loading' && !refreshing) || current.status === 'failed' ? [] : items}

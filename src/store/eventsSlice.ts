@@ -2,6 +2,7 @@ import { createAsyncThunk, createSelector, createSlice } from '@reduxjs/toolkit'
 
 import { fetchEvents } from '../services/eventsApi';
 import type { TechEvent } from '../types';
+import { sortEvents } from '../utils/sortEvents';
 import type { LoadStatus } from './articlesSlice';
 import type { RootState } from './index';
 
@@ -13,7 +14,8 @@ export interface EventsState {
 
 const initialState: EventsState = { items: [], status: 'idle', error: null };
 
-export const loadEvents = createAsyncThunk('events/load', () => fetchEvents());
+// Сортируем здесь, а не в редьюсере: порядок зависит от текущего времени, а редьюсер должен быть чистым.
+export const loadEvents = createAsyncThunk('events/load', async () => sortEvents(await fetchEvents(), new Date()));
 
 const eventsSlice = createSlice({
   name: 'events',

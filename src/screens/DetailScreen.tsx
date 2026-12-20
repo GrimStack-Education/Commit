@@ -30,6 +30,12 @@ function openLink(url: string) {
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
+// Время по часам телефона, как и дата рядом.
+function formatTime(startsAt: string): string {
+  const date = new Date(startsAt);
+  return [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, '0')).join(':');
+}
+
 interface ActionButtonProps {
   label: string;
   onPress: () => void;
@@ -69,17 +75,18 @@ export function DetailScreen({ route }: DetailScreenProps) {
   const saved = useAppSelector((state) => selectBookmark(state, params));
   const going = useAppSelector((state) => params.kind === 'event' && selectIsGoing(state, params.id));
   const bookmarked = saved !== undefined;
-  // Копия на момент открытия: без сети снятая закладка иначе оставила бы пустой экран.
-  const [openedWith] = useState(saved);
-  const fallback = saved ?? openedWith;
 
   // Сначала то, что загрузила лента; без сети — копия из закладки.
-  const article = useAppSelector((state) =>
+  const currentArticle = useAppSelector((state) =>
     params.kind === 'article' ? state.articles.items.find((item) => item.id === params.id) : undefined,
-  ) ?? (fallback?.kind === 'article' ? fallback.article : undefined);
-  const event = useAppSelector((state) =>
+  ) ?? (saved?.kind === 'article' ? saved.article : undefined);
+  const currentEvent = useAppSelector((state) =>
     params.kind === 'event' ? state.events.items.find((item) => item.id === params.id) : undefined,
-  ) ?? (fallback?.kind === 'event' ? fallback.event : undefined);
+  ) ?? (saved?.kind === 'event' ? saved.event : undefined);
+  // Копия на момент открытия: лента могла обновиться без этого материала, а закладку могли снять без сети.
+  const [opened] = useState({ article: currentArticle, event: currentEvent });
+  const article = currentArticle ?? opened.article;
+  const event = currentEvent ?? opened.event;
 
   const countdown = event ? formatCountdown(event.startsAt, new Date()) : null;
   const eventUrl = event?.url ?? null;
@@ -153,7 +160,7 @@ export function DetailScreen({ route }: DetailScreenProps) {
           </View>
           <Text style={[styles.title, { color: colors.text }]}>{event.title}</Text>
           <Text style={[styles.meta, { color: colors.textMuted }]}>
-            {event.city} · {event.place}
+            {formatTime(event.startsAt)} · {event.city} · {event.place}
           </Text>
           <Text style={[styles.text, { color: colors.text }]}>{event.description}</Text>
           <View style={styles.actions}>

@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, Linking } from 'react-native';
 import type { ComponentProps } from 'react';
 import { Provider } from 'react-redux';
 
 import { DetailScreen } from '../../src/screens/DetailScreen';
 import { makeStore } from '../../src/store';
+import { loadArticles } from '../../src/store/articlesSlice';
 import { ThemeProvider } from '../../src/theme/ThemeContext';
 import type { Bookmark, BookmarkRef } from '../../src/types';
 import { sampleArticles, sampleEvents } from '../../test-fixtures/feedSample';
@@ -43,6 +44,14 @@ test('событие показывает заголовок и кнопки', a
   expect(screen.getByText(sampleEvents[0].title)).toBeTruthy();
   expect(screen.getByText('Пойду')).toBeTruthy();
   expect(screen.getByText('В паспорт')).toBeTruthy();
+});
+
+test('событие показывает время начала', async () => {
+  const startsAt = new Date(2100, 0, 10, 9, 5).toISOString();
+  const event = { ...sampleEvents[0], startsAt };
+  await renderDetail({ kind: 'event', id: event.id }, false, [{ kind: 'event', event }]);
+
+  expect(screen.getByText(`09:05 · ${event.city} · ${event.place}`)).toBeTruthy();
 });
 
 test('у прошедшего события нет кнопки «Пойду», остаётся «В паспорт»', async () => {
@@ -130,4 +139,16 @@ test('нажатия в форме паспорта не тратятся на �
   await renderDetail({ kind: 'event', id: sampleEvents[0].id });
 
   expect(screen.getByTestId('detail-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+});
+
+test('открытая статья не пропадает, когда лента обновилась без неё', async () => {
+  const opened = sampleArticles[0];
+  const store = await renderDetail({ kind: 'article', id: opened.id });
+
+  await act(async () => {
+    store.dispatch(loadArticles.fulfilled(sampleArticles.slice(1), 'refresh', null));
+  });
+
+  expect(screen.queryByText('Материал не найден')).toBeNull();
+  expect(screen.getByText(opened.title)).toBeTruthy();
 });
